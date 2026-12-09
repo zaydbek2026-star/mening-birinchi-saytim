@@ -164,24 +164,38 @@ input:focus-visible {
 .btn:active { transform: translateY(1px); }
 .btn .ico { width: 17px; height: 17px; flex: 0 0 auto; }
 
-.btn-ig {
-  background: transparent;
-  border-color: rgba(255, 255, 255, .45);
+/* Instagram: official gradient, white icon + white bold label, same height as
+   the Get Free Gifts button. Used in the header, hero and footer of every page. */
+.btn-ig,
+.btn-ig-light {
+  background-image: linear-gradient(90deg, #833AB4 0%, #E1306C 28%, #FD1D1D 54%, #FCB045 79%, #FFDC80 100%);
+  border-color: transparent;
   color: #fff;
+  font-weight: 800;
+  letter-spacing: .01em;
+  text-shadow: 0 1px 2px rgba(45, 5, 30, .28);
+  box-shadow: 0 2px 10px rgba(225, 48, 108, .22);
   margin-left: auto;
 }
-.btn-ig:hover { background: rgba(255, 255, 255, .1); border-color: #fff; }
-.ig-handle { font-weight: 600; font-size: 12.5px; }
+.btn-ig:hover,
+.btn-ig-light:hover {
+  background-image: linear-gradient(90deg, #772FA6 0%, #CB2A60 28%, #E51A1A 54%, #E49C3B 79%, #E9C56F 100%);
+  border-color: transparent;
+  color: #fff;
+}
+.btn-ig:active,
+.btn-ig-light:active { filter: brightness(.94); }
+.ig-handle { font-weight: 800; font-size: 13px; }
 
-.btn-gold { background: var(--gold); color: #141414; }
-.btn-gold:hover { background: #b8931f; }
+.btn-gold { background: var(--gold); color: var(--on-gold, #141414); }
+.btn-gold:hover { background: var(--gold-hover, #b8931f); }
 
 .btn-blue {
-  background: var(--navy);
-  color: #fff;
+  background: var(--guide, var(--navy));
+  color: var(--on-guide, #fff);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4);
 }
-.btn-blue:hover { background: var(--navy-deep); }
+.btn-blue:hover { background: var(--guide-hover, var(--navy-deep)); }
 
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 
@@ -225,7 +239,7 @@ input:focus-visible {
   border-radius: 999px;
   box-shadow: 0 4px 14px rgba(9, 25, 43, .18);
 }
-.photo-chip .ico { width: 14px; height: 14px; color: #8a6d0b; }
+.photo-chip .ico { width: 14px; height: 14px; color: var(--accent-ink, #8a6d0b); }
 
 .hero-body {
   padding: 34px 36px;
@@ -240,7 +254,7 @@ input:focus-visible {
   font-weight: 800;
   letter-spacing: .15em;
   text-transform: uppercase;
-  color: #8a6d0b;
+  color: var(--accent-ink, #8a6d0b);
 }
 
 h1 {
@@ -280,15 +294,15 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: #EEF2F7;
-  border: 1px solid #DDE5EE;
+  background: var(--soft, #EEF2F7);
+  border: 1px solid var(--soft-line, #DDE5EE);
   color: var(--navy);
   font-size: 12.5px;
   font-weight: 700;
   padding: 8px 11px;
   border-radius: 999px;
 }
-.trust .ico { width: 15px; height: 15px; color: #8a6d0b; }
+.trust .ico { width: 15px; height: 15px; color: var(--accent-ink, #8a6d0b); }
 
 .hero-actions {
   display: flex;
@@ -298,13 +312,7 @@ h1 {
 }
 .hero-actions .btn { flex: 1 1 190px; min-height: 48px; font-size: 14px; }
 
-.btn-ig-light {
-  background: #fff;
-  border-color: #C9D3DF;
-  color: var(--navy);
-  margin-left: 0;
-}
-.btn-ig-light:hover { background: #F3F6FA; border-color: var(--navy); }
+.btn-ig-light { margin-left: 0; }
 
 /* ---------- Problems / toolbar ---------- */
 
@@ -557,19 +565,23 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--navy);
-  color: #fff;
+  border-radius: 11px;
+  background: var(--guide, var(--navy));
+  color: var(--on-guide, #fff);
   text-decoration: none;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   text-align: center;
   transition: background .15s;
 }
-.unlock-btn:hover { background: var(--navy-deep); }
+.unlock-btn:hover { background: var(--guide-hover, var(--navy-deep)); }
+.unlock-btn .ico { width: 15px; height: 15px; flex: 0 0 auto; }
+.unlock-btn.is-open { background: var(--open); color: #fff; }
+.unlock-btn.is-open:hover { background: #17652C; }
 
 .shop-btn {
   display: flex;
@@ -718,4 +730,112 @@ h2 {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* ---------- Persona themes ---------- */
+/* Each persona page sets one class on <body>. Mike keeps the default navy theme. */
+
+.theme-rose {
+  --page: #FBF5EE;
+  --navy: #4A342A;
+  --navy-deep: #38261E;
+  --gold: #A8505A;
+  --gold-hover: #964650;
+  --on-gold: #FFF8F2;
+  --guide: #5B7150;
+  --guide-hover: #4E6345;
+  --on-guide: #FDFBF4;
+  --accent-ink: #A85F5A;
+  --ink: #33241D;
+  --body: #4C3C33;
+  --muted: #7A675B;
+  --line: #E8DED2;
+  --soft: #F4EDE3;
+  --soft-line: #E4D8C8;
+  --shadow: 0 2px 8px rgba(74, 52, 42, .06), 0 14px 34px rgba(74, 52, 42, .09);
+}
+
+.theme-hank {
+  --page: #F5F1E9;
+  --navy: #2C2C2C;
+  --navy-deep: #1F1F1F;
+  --gold: #E07A2F;
+  --gold-hover: #C86A24;
+  --on-gold: #1A1206;
+  --guide: #8B5E3C;
+  --guide-hover: #744C2F;
+  --on-guide: #FFF7EC;
+  --accent-ink: #A85B1E;
+  --ink: #232323;
+  --body: #3D3A35;
+  --muted: #6B6459;
+  --line: #E3DACC;
+  --soft: #EFE9DE;
+  --soft-line: #DED4C3;
+  --shadow: 0 2px 8px rgba(44, 44, 44, .07), 0 14px 34px rgba(44, 44, 44, .1);
+}
+
+.theme-emily {
+  --page: #FAF8F2;
+  --navy: #2F5A7A;
+  --navy-deep: #244964;
+  --gold: #F2C14E;
+  --gold-hover: #E0AF3C;
+  --on-gold: #2A2413;
+  --guide: #244964;
+  --guide-hover: #1B3A50;
+  --on-guide: #FBFDFF;
+  --accent-ink: #3B6C90;
+  --ink: #2B3138;
+  --body: #3F4850;
+  --muted: #67727C;
+  --line: #E4E4DC;
+  --soft: #EFF4F8;
+  --soft-line: #DCE6EF;
+  --shadow: 0 2px 8px rgba(59, 108, 144, .07), 0 14px 34px rgba(59, 108, 144, .1);
+}
+
+.theme-jake {
+  --page: #F6F4EC;
+  --navy: #2F5D3A;
+  --navy-deep: #24482D;
+  --gold: #8F6133;
+  --gold-hover: #7C5329;
+  --on-gold: #FFF6E9;
+  --guide: #55606B;
+  --guide-hover: #434C55;
+  --on-guide: #F8F6EF;
+  --accent-ink: #7C5A32;
+  --ink: #23301F;
+  --body: #3B473B;
+  --muted: #666E60;
+  --line: #E2DECF;
+  --soft: #EEEFE5;
+  --soft-line: #DCDCCB;
+  --shadow: 0 2px 8px rgba(47, 93, 58, .07), 0 14px 34px rgba(47, 93, 58, .1);
+}
+
+.theme-margaret {
+  --page: #FAF5EC;
+  --navy: #4A3B2F;
+  --navy-deep: #382C22;
+  --gold: #C9AE8C;
+  --gold-hover: #B99C79;
+  --on-gold: #3A2A20;
+  --guide: #5B7286;
+  --guide-hover: #4C6172;
+  --on-guide: #FBF9F3;
+  --accent-ink: #8A6E4E;
+  --ink: #33281F;
+  --body: #4A3E34;
+  --muted: #7A6C5D;
+  --line: #E8DECF;
+  --soft: #F3EBDE;
+  --soft-line: #E3D6C2;
+  --shadow: 0 2px 8px rgba(74, 59, 47, .06), 0 14px 34px rgba(74, 59, 47, .09);
+}
+
+@media (max-width: 820px) {
+  .btn-ig,
+  .btn-ig-light { flex: 1 0 100%; margin-left: 0; }
 }
