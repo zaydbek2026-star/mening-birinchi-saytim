@@ -10,8 +10,7 @@ import Orders from './pages/Orders.jsx';
 import Discounts from './pages/Discounts.jsx';
 import Favorites from './pages/Favorites.jsx';
 import Profile from './pages/Profile.jsx';
-import AdminLogin from './pages/admin/AdminLogin.jsx';
-import AdminPanel from './pages/admin/AdminPanel.jsx';
+import Admin from './pages/Admin.jsx';
 import { BoxIcon } from './components/Icons.jsx';
 
 function NotFound() {
@@ -30,7 +29,9 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
+        {/* Asosiy ikki yo'l: bosh sahifa va parolsiz admin jadvali */}
         <Route path="/" element={<Home />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/katalog" element={<Catalog />} />
         <Route path="/katalog/:slug" element={<Catalog />} />
         <Route path="/mahsulot/:id" element={<ProductPage />} />
@@ -42,8 +43,6 @@ export default function App() {
         <Route path="/profil" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Route>
-      <Route path="/admin/login" element={<AdminLogin />} />
-      <Route path="/admin" element={<AdminPanel />} />
     </Routes>
   );
 }

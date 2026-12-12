@@ -1703,7 +1703,7 @@ p {
   width: calc(100% - 20px);
   max-width: 520px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   padding: 7px;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(18px) saturate(180%);
@@ -2084,6 +2084,119 @@ p {
   to {
     background-position: -20% 0;
   }
+}
+
+/* ------------------------------ admin table ------------------------------ */
+
+.adm-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0 4px;
+}
+
+.adm-top-title {
+  flex: 1;
+  min-width: 180px;
+}
+
+.adm-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-btn {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  border-radius: 14px;
+}
+
+.adm-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.adm-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+}
+
+.adm-table th {
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-2);
+  padding: 8px 10px;
+  border-bottom: 1.5px solid var(--line);
+  white-space: nowrap;
+}
+
+.adm-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.adm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.adm-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.adm-name b {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.adm-price {
+  font-weight: 900;
+  color: var(--green-dark);
+  white-space: nowrap;
+}
+
+.adm-acts {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.adm-acts button {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.adm-acts button.del {
+  background: #ffecec;
+  color: #d33a3f;
+}
+
+.tag.red {
+  background: #ffecec;
+  color: #d33a3f;
+}
+
+.adm-note {
+  margin-top: 10px;
+  color: #b76b00;
 }
 
 @media (prefers-reduced-motion: reduce) {
