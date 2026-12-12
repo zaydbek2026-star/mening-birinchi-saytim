@@ -1,0 +1,104 @@
+import { getDb, save } from './store.js';
+import { getProduct } from './products.js';
+import { ORDER_STATUSES } from './data/categories.js';
+
+const STATUS_KEYS = ORDER_STATUSES.map((s) => s.kalit);
+
+function cleanPhone(value) {
+  return String(value ?? '').replace(/[^\d+]/g, '');
+}
+
+/** Savatdagi id/qty dan buyurtma yasaydi. Narx serverdagi mahsulotdan olinadi. */
+export function createOrder(input) {
+  const db = getDb();
+  const ism = String(input.ism ?? '').trim();
+  const telefon = cleanPhone(input.telefon);
+  const manzil = String(input.manzil ?? '').trim();
+  const tolov = input.tolov === 'karta' ? 'karta' : 'naqd';
+  const items = Array.isArray(input.items) ? input.items : [];
+
+  if (!ism) throw new Error('Ismni kiriting');
+  if (telefon.length < 9) throw new Error('Telefon raqamini to‘g‘ri kiriting');
+  if (!manzil) throw new Error('Manzilni kiriting');
+  if (!items.length) throw new Error('Savat bo‘sh');
+
+  const qatorlar = [];
+  for (const item of items) {
+    const product = getProduct(item.id);
+    const qty = Math.max(1, Math.min(99, Number(item.qty) || 1));
+    if (!product || product.bor_yoqligi === false) continue;
+    qatorlar.push({
+      id: product.id,
+      nom: product.nom,
+      rasm: product.rasm,
+      narx: Number(product.narx),
+      qty,
+    });
+  }
+  if (!qatorlar.length) throw new Error('Savatdagi mahsulotlar tugagan');
+
+  const summa = qatorlar.reduce((total, row) => total + row.narx * row.qty, 0);
+  const yetkazish = 0;
+  const order = {
+    id: db.nextOrder,
+    raqam: `TB-${db.nextOrder}`,
+    ism,
+    telefon,
+    manzil,
+    tolov,
+    items: qatorlar,
+    summa,
+    yetkazish,
+    jami: summa + yetkazish,
+    holat: 'qabul_qilindi',
+    created_at: new Date().toISOString(),
+  };
+  db.nextOrder += 1;
+  db.orders.unshift(order);
+  save();
+  return order;
+}
+
+export function listOrders({ telefon } = {}) {
+  const orders = getDb().orders;
+  if (!telefon) return orders;
+  const target = cleanPhone(telefon);
+  return orders.filter((o) => cleanPhone(o.telefon) === target);
+}
+
+export function getOrder(id) {
+  return getDb().orders.find((o) => String(o.id) === String(id)) || null;
+}
+
+export function updateOrderStatus(id, holat) {
+  if (!STATUS_KEYS.includes(holat)) throw new Error('Holat noto‘g‘ri');
+  const order = getOrder(id);
+  if (!order) return null;
+  order.holat = holat;
+  order.updated_at = new Date().toISOString();
+  save();
+  return order;
+}
+
+function isToday(iso) {
+  const d = new Date(iso);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+export function dailyReport() {
+  const orders = getDb().orders;
+  const today = orders.filter((o) => isToday(o.created_at));
+  const yetkazilgan = today.filter((o) => o.holat === 'yetkazildi');
+  return {
+    bugun_buyurtma: today.length,
+    bugun_savdo: today.reduce((sum, o) => sum + Number(o.jami || 0), 0),
+    bugun_yetkazilgan: yetkazilgan.length,
+    jami_buyurtma: orders.length,
+    yangi_buyurtma: orders.filter((o) => o.holat === 'qabul_qilindi').length,
+  };
+}

@@ -1,0 +1,142 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useStore } from '../store/StoreContext.jsx';
+import { api } from '../lib/api.js';
+import { ORDER_STATUSES } from '../lib/categories.js';
+import { faqatRaqam, sanaVaqt } from '../lib/format.js';
+import { CheckIcon, ClockIcon } from '../components/Icons.jsx';
+import Empty from '../components/Empty.jsx';
+
+export function StatusTrack({ holat }) {
+  const index = Math.max(0, ORDER_STATUSES.findIndex((s) => s.kalit === holat));
+  return (
+    <div className="track">
+      {ORDER_STATUSES.map((s, i) => (
+        <div
+          key={s.kalit}
+          className={`track-step ${i < index ? 'done' : ''} ${i === index ? 'now' : ''}`}
+        >
+          <i />
+          {s.nom}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function Orders() {
+  const { telefon } = useStore();
+  const [params] = useSearchParams();
+  const yangi = params.get('yangi');
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    if (!telefon) {
+      setLoading(false);
+      return undefined;
+    }
+    setLoading(true);
+    api
+      .get(`/api/orders?telefon=${encodeURIComponent(telefon)}`)
+      .then((res) => {
+        if (active) setOrders(res);
+      })
+      .catch(() => {
+        if (active) setOrders([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [telefon]);
+
+  return (
+    <div className="page">
+      <div className="page-top">
+        <div>
+          <h1 className="page-title">Buyurtmalarim</h1>
+          <p className="page-sub">Holatni shu yerda kuzatib boring</p>
+        </div>
+      </div>
+
+      {yangi && (
+        <div
+          className="summary mt14"
+          style={{ display: 'flex', gap: 12, alignItems: 'center' }}
+        >
+          <span
+            className="empty-ico"
+            style={{ width: 46, height: 46, borderRadius: 15, marginBottom: 0 }}
+          >
+            <CheckIcon size={22} />
+          </span>
+          <div>
+            <b style={{ fontSize: 15 }}>Buyurtma qabul qilindi</b>
+            <p className="small muted">Raqami: {yangi}. Tez orada qo’ng’iroq qilamiz.</p>
+          </div>
+        </div>
+      )}
+
+      {loading && <div className="skel" style={{ height: 120, marginTop: 16 }} />}
+
+      {!loading && !telefon && (
+        <Empty
+          icon={<ClockIcon size={32} />}
+          title="Buyurtmalar yo’q"
+          text="Buyurtma bergandan so’ng tarix shu yerda ko’rinadi. Profil bo’limida telefon raqamingizni saqlang."
+          action="Katalogga"
+          to="/katalog"
+        />
+      )}
+
+      {!loading && telefon && orders.length === 0 && (
+        <Empty
+          icon={<ClockIcon size={32} />}
+          title="Hozircha buyurtma yo’q"
+          text="Birinchi buyurtmangizni bering — 30 daqiqada yetkazamiz."
+          action="Xaridni boshlash"
+          to="/katalog"
+        />
+      )}
+
+      <div className="mt14">
+        {orders.map((order) => (
+          <article className="ocard" key={order.id}>
+            <div className="ocard-top">
+              <div>
+                <div className="ocard-num">№ {order.raqam}</div>
+                <div className="ocard-date">{sanaVaqt(order.created_at)}</div>
+              </div>
+              <span className={`status-pill ${order.holat}`}>
+                {ORDER_STATUSES.find((s) => s.kalit === order.holat)?.nom || order.holat}
+              </span>
+            </div>
+
+            <div className="ocard-items">
+              {order.items.map((i) => `${i.nom} × ${i.qty}`).join(' · ')}
+            </div>
+
+            <div className="ocard-total">
+              <span>
+                {order.tolov === 'karta' ? 'Karta' : 'Naqd'} · yetkazish 0 so’m
+              </span>
+              <b>{faqatRaqam(order.jami)} so’m</b>
+            </div>
+
+            <StatusTrack holat={order.holat} />
+          </article>
+        ))}
+      </div>
+
+      {orders.length > 0 && (
+        <Link to="/katalog" className="btn btn-soft btn-block mt14">
+          Yana xarid qilish
+        </Link>
+      )}
+    </div>
+  );
+}

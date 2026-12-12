@@ -1,0 +1,17 @@
+{
+  "previewPort": 3000,
+  "healthPath": "/",
+  "startCommand": "docker compose -f docker-compose.base44.yml up -d",
+  "secrets": [
+    {
+      "name": "ADMIN_PASSWORD",
+      "description": "Admin panel paroli (egasi uchun). Dev qiymati: tezbozor — dashboard'da almashtiring.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "SESSION_SECRET",
+      "description": "Admin sessiya tokenini imzolash kaliti (dev placeholder mavjud).",
+      "requiredAtBoot": false
+    }
+  ]
+}
