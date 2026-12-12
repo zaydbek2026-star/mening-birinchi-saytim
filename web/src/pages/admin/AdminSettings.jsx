@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../lib/api.js';
+import { CATEGORIES } from '../../lib/categories.js';
+
+function faylDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Faylni o‘qib bo‘lmadi'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function AdminSettings() {
-  const [banner, setBanner] = useState({ sarlavha: '', matn: '', tugma: '' });
   const [telegram, setTelegram] = useState({
     token: '',
     chatId: '',
@@ -10,6 +19,8 @@ export default function AdminSettings() {
     token_belirlangan: false,
   });
   const [whatsapp, setWhatsapp] = useState('');
+  const [kategoriyaRasm, setKategoriyaRasm] = useState({});
+  const [yuklanmoqda, setYuklanmoqda] = useState('');
   const [xabar, setXabar] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -17,9 +28,9 @@ export default function AdminSettings() {
     adminApi
       .get('/api/admin/settings')
       .then((s) => {
-        setBanner(s.banner || {});
         setTelegram(s.telegram || { token: '', chatId: '', username: '' });
         setWhatsapp(s.whatsapp || '');
+        setKategoriyaRasm(s.category_images || {});
       })
       .catch(() => {});
   }, []);
@@ -30,7 +41,6 @@ export default function AdminSettings() {
     setXabar('');
     try {
       await adminApi.patch('/api/admin/settings', {
-        banner,
         whatsapp,
         telegram: { token: telegram.token, chatId: telegram.chatId, username: telegram.username },
       });
@@ -56,38 +66,62 @@ export default function AdminSettings() {
     }
   };
 
+  const kategoriyaRasmTanla = async (slug, file) => {
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) {
+      setXabar('Rasm 6 MB dan kichik bo‘lishi kerak');
+      return;
+    }
+    setYuklanmoqda(slug);
+    setXabar('');
+    try {
+      const dataUrl = await faylDataUrl(file);
+      const res = await adminApi.post('/api/admin/upload', { dataUrl });
+      await adminApi.patch('/api/admin/settings', { category_images: { [slug]: res.rasm } });
+      setKategoriyaRasm((old) => ({ ...old, [slug]: res.rasm }));
+      setXabar('Kategoriya rasmi yangilandi ✓');
+    } catch (err) {
+      setXabar(err.message);
+    } finally {
+      setYuklanmoqda('');
+    }
+  };
+
   const ulangan = Boolean(telegram.chatId) && (telegram.token_belirlangan || Boolean(telegram.token));
 
   return (
     <form onSubmit={saqla}>
       <div className="adm-card">
-        <b style={{ fontSize: 15 }}>Bosh sahifa banneri</b>
-        <div className="mt8">
-          <label className="field">
-            <span>Sarlavha</span>
-            <input
-              value={banner.sarlavha || ''}
-              onChange={(e) => setBanner({ ...banner, sarlavha: e.target.value })}
-              placeholder="Chegirma 30% gacha"
-            />
-          </label>
-          <label className="field">
-            <span>Qo’shimcha matn</span>
-            <input
-              value={banner.matn || ''}
-              onChange={(e) => setBanner({ ...banner, matn: e.target.value })}
-              placeholder="Choy, kofe va bakaleya mahsulotlariga"
-            />
-          </label>
-          <label className="field">
-            <span>Tugma matni</span>
-            <input
-              value={banner.tugma || ''}
-              onChange={(e) => setBanner({ ...banner, tugma: e.target.value })}
-              placeholder="Xarid qilish"
-            />
-          </label>
-        </div>
+        <b style={{ fontSize: 15 }}>Kategoriya rasmlari</b>
+        <p className="hint" style={{ margin: '6px 0 10px' }}>
+          Bosh sahifadagi 8 ta kategoriya kartochkasi uchun rasm. Yozuvsiz, oq fonda toza rasm
+          yuklang.
+        </p>
+        {CATEGORIES.map((c) => {
+          const rasm = kategoriyaRasm[c.slug] || c.rasm;
+          return (
+            <div className="adm-row" key={c.slug}>
+              <div className="adm-name">
+                <span className="adm-thumb">
+                  {rasm ? <img src={rasm} alt="" loading="lazy" /> : null}
+                </span>
+                <b>{c.nom}</b>
+              </div>
+              <label className="mini-btn" style={{ cursor: 'pointer' }}>
+                {yuklanmoqda === c.slug ? 'Yuklanmoqda…' : 'Rasm almashtirish'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    kategoriyaRasmTanla(c.slug, e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+          );
+        })}
       </div>
 
       <div className="adm-card">

@@ -2259,3 +2259,334 @@ p {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ----------------------- sklad, banner, begushiy qator -------------------- */
+
+/* Sklad holati — mahsulot kartasi */
+.pcard-stock {
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  margin: -2px 0 8px;
+  white-space: nowrap;
+}
+
+.pcard-stock.ok {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.pcard-stock.low {
+  background: var(--orange-soft);
+  color: #b76b00;
+}
+
+.pcard-out {
+  color: #d33a3f;
+}
+
+/* Kategoriya kartochkasi — toza rasm */
+.cat-img {
+  width: 100%;
+  height: 74px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #ffffff, #f4fdf4);
+  overflow: hidden;
+}
+
+.cat-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 8px rgba(26, 26, 26, 0.12));
+  transition: transform 0.3s var(--ease);
+}
+
+.cat:hover .cat-img img {
+  transform: scale(1.06) rotate(-1deg);
+}
+
+@media (min-width: 620px) {
+  .cat-img {
+    height: 92px;
+  }
+}
+
+/* Banner — reklama belgisi va reklama rasmi */
+.hero-ad {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 4;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.hero-art .hero-ad-img {
+  width: 150px;
+  right: 16px;
+  top: 50%;
+  translate: 0 -50%;
+  transform: rotate(3deg);
+  animation: heroFloat 7s ease-in-out infinite;
+}
+
+/* Begushiy qator — banner tagidagi och yashil-oq polosa */
+.mq {
+  margin-top: 14px;
+  background: linear-gradient(120deg, #f2fdf2 0%, #ffffff 60%, #f7fdf7 100%);
+  border: 1px solid var(--green-line);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.mq-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mq-track::-webkit-scrollbar {
+  display: none;
+}
+
+.mq-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 172px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--white);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 10px 20px -16px rgba(26, 26, 26, 0.45);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease);
+  text-align: left;
+}
+
+.mq-card:hover {
+  transform: translateY(-2px);
+}
+
+.mq-card:active {
+  transform: scale(0.98);
+}
+
+.mq-media {
+  position: relative;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.mq-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mq-badge {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  z-index: 2;
+  background: var(--orange);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 2px 5px;
+  border-radius: 6px;
+}
+
+.mq-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mq-name {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  max-height: 27px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ink);
+}
+
+.mq-price {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--green-dark);
+  line-height: 1.1;
+}
+
+.mq-price small {
+  font-size: 8.5px;
+  color: var(--muted);
+}
+
+.mq-old {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--muted-2);
+  line-height: 1.1;
+}
+
+.mq-add {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #0cb90c, #089a08);
+  color: #fff;
+  box-shadow: 0 8px 14px -8px rgba(10, 173, 10, 0.95);
+}
+
+.mq-add:active {
+  transform: scale(0.88);
+}
+
+/* Begushiy qator oynasi */
+.mq-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(20, 24, 20, 0.5);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.mq-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-pop);
+}
+
+.mq-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.mq-sheet-media {
+  position: relative;
+  height: 190px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #ffffff, #f4fdf4);
+  margin-bottom: 12px;
+}
+
+.mq-sheet-media img {
+  width: 86%;
+  height: 92%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 14px rgba(26, 26, 26, 0.18));
+}
+
+.mq-sheet-name {
+  display: block;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.mq-sheet-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+.mq-sheet-price .price {
+  font-size: 24px;
+}
+
+.mq-sheet-desc {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 6px 0 14px;
+}
+
+.mq-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mq-qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.mq-qty button {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 6px 12px -10px rgba(26, 26, 26, 0.6);
+}
+
+.mq-qty b {
+  min-width: 20px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.mq-sheet-add {
+  flex: 1;
+  height: 44px;
+  border-radius: 14px;
+}

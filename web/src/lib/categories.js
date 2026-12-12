@@ -3,14 +3,44 @@
  * Ikonkalar Icons.jsx dagi komponentlarga bog'lanadi.
  */
 export const CATEGORIES = [
-  { slug: 'choy-kofe', nom: 'Choy-Kofe', icon: 'cup' },
-  { slug: 'gozallik-gigiyena', nom: "Go'zallik va Gigiyena", icon: 'beauty' },
-  { slug: 'bakaleya', nom: 'Bakaleya', icon: 'jar' },
-  { slug: 'zakuski-sneki', nom: 'Zakuski va Sneki', icon: 'chips' },
-  { slug: 'gosht', nom: "Go'sht va Go'sht mahsulotlari", icon: 'meat' },
-  { slug: 'suv-ichimliklar', nom: 'Suv va Ichimliklar', icon: 'water' },
-  { slug: 'souslar-ziravorlar', nom: 'Souslar va Ziravorlar', icon: 'sauce' },
-  { slug: 'yarim-tayyor', nom: 'Yarim tayyor mahsulotlar', icon: 'dumpling' },
+  { slug: 'choy-kofe', nom: 'Choy-Kofe', icon: 'cup', rasm: '/categories/choy-kofe.webp' },
+  {
+    slug: 'gozallik-gigiyena',
+    nom: "Go'zallik va Gigiyena",
+    icon: 'beauty',
+    rasm: '/categories/gozallik-gigiyena.webp',
+  },
+  { slug: 'bakaleya', nom: 'Bakaleya', icon: 'jar', rasm: '/categories/bakaleya.webp' },
+  {
+    slug: 'zakuski-sneki',
+    nom: 'Zakuski va Sneki',
+    icon: 'chips',
+    rasm: '/categories/zakuski-sneki.webp',
+  },
+  {
+    slug: 'gosht',
+    nom: "Go'sht va Go'sht mahsulotlari",
+    icon: 'meat',
+    rasm: '/categories/gosht.webp',
+  },
+  {
+    slug: 'suv-ichimliklar',
+    nom: 'Suv va Ichimliklar',
+    icon: 'water',
+    rasm: '/categories/suv-ichimliklar.webp',
+  },
+  {
+    slug: 'souslar-ziravorlar',
+    nom: 'Souslar va Ziravorlar',
+    icon: 'sauce',
+    rasm: '/categories/souslar-ziravorlar.webp',
+  },
+  {
+    slug: 'yarim-tayyor',
+    nom: 'Yarim tayyor mahsulotlar',
+    icon: 'dumpling',
+    rasm: '/categories/yarim-tayyor.webp',
+  },
 ];
 
 export const ORDER_STATUSES = [

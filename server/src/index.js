@@ -97,7 +97,39 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 app.get('/api/categories', (_req, res) => {
   const counts = categoryCounts();
-  res.json(CATEGORIES.map((c) => ({ ...c, soni: counts[c.slug] || 0 })));
+  const images = getDb().settings.category_images || {};
+  res.json(
+    CATEGORIES.map((c) => ({ ...c, rasm: images[c.slug] || c.rasm, soni: counts[c.slug] || 0 })),
+  );
+});
+
+/** Begushiy qator: faol mahsulotlar mahsulot ma'lumoti bilan boyitiladi. */
+function marqueeList() {
+  const marquee = getDb().settings.marquee || { faol: true, items: [] };
+  return (marquee.items || [])
+    .filter((i) => i.faol !== false)
+    .sort((a, b) => (Number(a.tartib) || 0) - (Number(b.tartib) || 0))
+    .map((i) => {
+      const product = getProduct(i.product_id);
+      if (!product) return null;
+      return {
+        id: i.id,
+        product_id: product.id,
+        nom: product.nom,
+        rasm: product.rasm,
+        tavsif: product.tavsif,
+        chegirma: Number(i.chegirma) || 0,
+        narx: Number(i.narx) || Number(product.narx),
+        eski_narx: Number(i.eski_narx) || Number(product.eski_narx) || Number(product.narx),
+        tartib: Number(i.tartib) || 0,
+      };
+    })
+    .filter(Boolean);
+}
+
+app.get('/api/marquee', (_req, res) => {
+  const marquee = getDb().settings.marquee || {};
+  res.json({ faol: marquee.faol !== false, items: marquee.faol === false ? [] : marqueeList() });
 });
 
 app.get('/api/settings', (_req, res) => {
@@ -137,6 +169,16 @@ app.post('/api/orders', (req, res) => {
     sendTelegram(telegramConfig().chatId, matn).then((ok) => {
       if (ok) console.log(`[telegram] ${order.raqam} yuborildi`);
     });
+    // Skladi tugagan mahsulotlar bo'lsa admin darhol ogohlantiriladi.
+    const tugaganlar = order.items
+      .map((item) => getProduct(item.id))
+      .filter((p) => p && Number(p.sklad) <= 0)
+      .map((p) => `${p.nom} tugadi, skladni to‘ldiring`);
+    if (tugaganlar.length) {
+      sendTelegram(telegramConfig().chatId, tugaganlar.join('\n')).then((ok) => {
+        if (ok) console.log(`[telegram] sklad tugadi: ${tugaganlar.length} ta`);
+      });
+    }
   } catch (error) {
     res.status(400).json({ xato: error.message });
   }
@@ -249,10 +291,87 @@ app.post('/api/admin/products/zip', (req, res) => {
   return res.json({ qoshildi: qoshildi.length, otkazildi, mahsulotlar: qoshildi });
 });
 
+/* ------------------------- begushiy qator (admin) ------------------------ */
+
+app.get('/api/admin/marquee', (_req, res) => {
+  res.json(getDb().settings.marquee || { faol: true, items: [] });
+});
+
+/** Narx kiritilgan bo'lsa mahsulotning o'zi ham yangilanadi — buyurtma summasi bir xil bo'lsin. */
+function marqueeNarx(productId, body) {
+  if (body.narx === undefined && body.eski_narx === undefined) return;
+  const patch = {};
+  if (body.narx !== undefined) patch.narx = body.narx;
+  if (body.eski_narx !== undefined) patch.eski_narx = body.eski_narx;
+  updateProduct(productId, patch);
+}
+
+app.post('/api/admin/marquee', (req, res) => {
+  const db = getDb();
+  const body = req.body || {};
+  const product = getProduct(body.product_id);
+  if (!product) return res.status(400).json({ xato: 'Mahsulot tanlanmadi' });
+  marqueeNarx(product.id, body);
+  const yangi = getProduct(product.id);
+  const narx = Number(body.narx) || Number(yangi.narx);
+  const eski = Number(body.eski_narx) || Number(yangi.eski_narx) || narx;
+  const chegirma =
+    Number(body.chegirma) || Math.max(0, Math.round((1 - narx / (eski || narx)) * 100));
+  const marquee = db.settings.marquee;
+  const item = {
+    id: db.nextMarquee || marquee.items.length + 1,
+    product_id: yangi.id,
+    chegirma,
+    eski_narx: eski,
+    narx,
+    tartib: Number(body.tartib) || marquee.items.length + 1,
+    faol: body.faol !== false,
+  };
+  db.nextMarquee = item.id + 1;
+  marquee.items.push(item);
+  save();
+  return res.status(201).json(item);
+});
+
+app.patch('/api/admin/marquee/:id', (req, res) => {
+  const body = req.body || {};
+  const marquee = getDb().settings.marquee;
+  const item = marquee.items.find((i) => String(i.id) === String(req.params.id));
+  if (!item) return res.status(404).json({ xato: 'Qator mahsuloti topilmadi' });
+  if (body.product_id !== undefined && getProduct(body.product_id)) {
+    item.product_id = getProduct(body.product_id).id;
+  }
+  marqueeNarx(item.product_id, body);
+  if (body.chegirma !== undefined) item.chegirma = Number(body.chegirma) || 0;
+  if (body.eski_narx !== undefined) item.eski_narx = Number(body.eski_narx) || item.eski_narx;
+  if (body.narx !== undefined) item.narx = Number(body.narx) || item.narx;
+  if (body.tartib !== undefined) item.tartib = Number(body.tartib) || item.tartib;
+  if (body.faol !== undefined) item.faol = body.faol === true;
+  save();
+  return res.json(item);
+});
+
+app.delete('/api/admin/marquee/:id', (req, res) => {
+  const marquee = getDb().settings.marquee;
+  const oldin = marquee.items.length;
+  marquee.items = marquee.items.filter((i) => String(i.id) !== String(req.params.id));
+  if (marquee.items.length === oldin) return res.status(404).json({ xato: 'Topilmadi' });
+  save();
+  return res.json({ ok: true });
+});
+
 app.patch('/api/admin/settings', (req, res) => {
   const db = getDb();
   const body = req.body || {};
   if (body.banner) db.settings.banner = { ...db.settings.banner, ...body.banner };
+  if (body.marquee && body.marquee.faol !== undefined) {
+    db.settings.marquee.faol = Boolean(body.marquee.faol);
+  }
+  if (body.category_images) {
+    for (const [slug, rasm] of Object.entries(body.category_images)) {
+      if (CATEGORY_SLUGS.includes(slug)) db.settings.category_images[slug] = String(rasm || '');
+    }
+  }
   if (body.telegram) {
     const t = { ...(db.settings.telegram || {}) };
     if (body.telegram.token) t.token = String(body.telegram.token).trim();
@@ -272,6 +391,8 @@ app.get('/api/admin/settings', (_req, res) => {
   const s = getDb().settings;
   res.json({
     banner: s.banner,
+    marquee: s.marquee || { faol: true, items: [] },
+    category_images: s.category_images || {},
     whatsapp: s.whatsapp || '',
     yetkazish_narxi: s.yetkazish_narxi || 0,
     telegram: {

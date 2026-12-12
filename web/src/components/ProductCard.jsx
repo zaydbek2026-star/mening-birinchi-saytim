@@ -6,7 +6,10 @@ import { chegirmaFoiz, faqatRaqam } from '../lib/format.js';
 export default function ProductCard({ product }) {
   const { qoshish, sevimlimi, sevimliAlmashtirish } = useStore();
   const navigate = useNavigate();
-  const tugagan = product.bor_yoqligi === false;
+  const sklad = Number(product.sklad);
+  const skladBor = Number.isFinite(sklad);
+  const tugagan = product.bor_yoqligi === false || (skladBor && sklad <= 0);
+  const kamQoldi = !tugagan && skladBor && sklad <= 10;
   const foiz = chegirmaFoiz(product.narx, product.eski_narx);
   const sevimli = sevimlimi(product.id);
 
@@ -45,6 +48,12 @@ export default function ProductCard({ product }) {
       <Link to={`/mahsulot/${product.id}`} className="pcard-name">
         {product.nom}
       </Link>
+
+      {skladBor && !tugagan && (
+        <span className={`pcard-stock ${kamQoldi ? 'low' : 'ok'}`}>
+          {kamQoldi ? `Faqat ${sklad} ta qoldi` : 'Skladda bor'}
+        </span>
+      )}
 
       <div className="pcard-foot">
         <div>

@@ -27,6 +27,9 @@ export function createOrder(input) {
     const product = getProduct(item.id);
     const qty = Math.max(1, Math.min(99, Number(item.qty) || 1));
     if (!product || product.bor_yoqligi === false) continue;
+    const sklad = Math.max(0, Number(product.sklad) || 0);
+    if (sklad <= 0) throw new Error(`${product.nom} tugadi — skladni to‘ldiring`);
+    if (qty > sklad) throw new Error(`${product.nom} — skladda faqat ${sklad} ta qoldi`);
     qatorlar.push({
       id: product.id,
       nom: product.nom,
@@ -56,6 +59,11 @@ export function createOrder(input) {
   };
   db.nextOrder += 1;
   db.orders.unshift(order);
+  // Buyurtma tasdiqlandi — sklad shu yerda kamayadi.
+  for (const row of qatorlar) {
+    const product = getProduct(row.id);
+    if (product) product.sklad = Math.max(0, (Number(product.sklad) || 0) - row.qty);
+  }
   save();
   return order;
 }

@@ -20,6 +20,9 @@ function MahsulotForma({ boshlangich, onSaqlash, onBekor }) {
   const [nom, setNom] = useState(boshlangich?.nom || '');
   const [narx, setNarx] = useState(boshlangich?.narx ? String(boshlangich.narx) : '');
   const [kategoriya, setKategoriya] = useState(boshlangich?.kategoriya || CATEGORIES[0].slug);
+  const [sklad, setSklad] = useState(
+    boshlangich?.sklad !== undefined && boshlangich?.sklad !== null ? String(boshlangich.sklad) : '20',
+  );
   const [rasm, setRasm] = useState(boshlangich?.rasm || '');
   const [korinish, setKorinish] = useState(boshlangich?.rasm || '');
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
@@ -55,7 +58,7 @@ function MahsulotForma({ boshlangich, onSaqlash, onBekor }) {
     setBusy(true);
     setXato('');
     try {
-      const payload = { nom: nom.trim(), narx, kategoriya, rasm };
+      const payload = { nom: nom.trim(), narx, kategoriya, rasm, sklad: Number(sklad) || 0 };
       const saved = tahrir
         ? await adminApi.patch(`/api/admin/products/${boshlangich.id}`, payload)
         : await adminApi.post('/api/admin/products', payload);
@@ -107,6 +110,16 @@ function MahsulotForma({ boshlangich, onSaqlash, onBekor }) {
             </select>
           </label>
         </div>
+
+        <label className="field">
+          <span>Sklad soni</span>
+          <input
+            value={sklad}
+            onChange={(e) => setSklad(e.target.value)}
+            inputMode="numeric"
+            placeholder="20"
+          />
+        </label>
 
         <label className="field">
           <span>Rasm</span>
@@ -329,8 +342,14 @@ export default function ProductAdmin() {
                     </td>
                     <td>{kategoriyaNom(p.kategoriya)}</td>
                     <td>
-                      <span className={`tag ${p.bor_yoqligi === false ? 'red' : 'green'}`}>
-                        {p.bor_yoqligi === false ? 'Tugadi' : 'Bor'}
+                      <span
+                        className={`tag ${
+                          p.bor_yoqligi === false || Number(p.sklad) <= 0 ? 'red' : 'green'
+                        }`}
+                      >
+                        {p.bor_yoqligi === false || Number(p.sklad) <= 0
+                          ? 'Tugadi'
+                          : `Bor · ${Number(p.sklad) || 0} dona`}
                       </span>
                     </td>
                     <td>

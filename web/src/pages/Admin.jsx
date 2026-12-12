@@ -5,10 +5,16 @@ import ProductAdmin from './admin/ProductAdmin.jsx';
 import AdminOrders from './admin/AdminOrders.jsx';
 import AdminDashboard from './admin/AdminDashboard.jsx';
 import AdminSettings from './admin/AdminSettings.jsx';
+import AdminSklad from './admin/AdminSklad.jsx';
+import AdminBanner from './admin/AdminBanner.jsx';
+import AdminMarquee from './admin/AdminMarquee.jsx';
 
 const TABS = [
   { kalit: 'mahsulotlar', nom: 'Mahsulotlar' },
   { kalit: 'buyurtmalar', nom: 'Buyurtmalar' },
+  { kalit: 'sklad', nom: 'Sklad' },
+  { kalit: 'banner', nom: 'Banner / Reklama' },
+  { kalit: 'marquee', nom: 'Begushiy qator' },
   { kalit: 'hisobot', nom: 'Kunlik hisobot' },
   { kalit: 'sozlamalar', nom: 'Sozlamalar' },
 ];
@@ -94,6 +100,9 @@ export default function Admin() {
 
       {tab === 'mahsulotlar' && <ProductAdmin />}
       {tab === 'buyurtmalar' && <AdminOrders />}
+      {tab === 'sklad' && <AdminSklad />}
+      {tab === 'banner' && <AdminBanner />}
+      {tab === 'marquee' && <AdminMarquee />}
       {tab === 'hisobot' && <AdminDashboard />}
       {tab === 'sozlamalar' && <AdminSettings />}
     </div>

@@ -69,6 +69,7 @@ export function StoreProvider({ children }) {
   const qoshish = useCallback(
     (product, qty = 1, imgEl) => {
       if (!product || product.bor_yoqligi === false) return;
+      if (Number.isFinite(Number(product.sklad)) && Number(product.sklad) <= 0) return;
       setSavat((old) => {
         const bor = old.find((i) => String(i.id) === String(product.id));
         if (bor) {

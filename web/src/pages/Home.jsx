@@ -1,20 +1,17 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../lib/useApi.js';
-import { useStore } from '../store/StoreContext.jsx';
 import Hero from '../components/Hero.jsx';
 import CategoryStrip from '../components/CategoryStrip.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
+import Marquee from '../components/Marquee.jsx';
 import {
   ChevronRightIcon,
   ClockIcon,
-  HeartIcon,
-  PercentIcon,
   TruckIcon,
   CheckIcon,
 } from '../components/Icons.jsx';
 
 export default function Home() {
-  const { sevimli } = useStore();
   const kats = useApi('/api/categories');
   const mashhur = useApi('/api/products?mashhur=1');
   const sozlama = useApi('/api/settings');
@@ -25,26 +22,7 @@ export default function Home() {
     <div className="page">
       <Hero banner={sozlama.data?.banner} products={mashhur.data || []} />
 
-      <div className="quick">
-        <Link to="/chegirmalar" className="qtile sariq">
-          <span className="qtile-ico">
-            <PercentIcon size={20} />
-          </span>
-          <span>
-            <b>Chegirmalar</b>
-            <small>30% gacha arzon</small>
-          </span>
-        </Link>
-        <Link to="/sevimlilar" className="qtile qizil">
-          <span className="qtile-ico">
-            <HeartIcon size={20} filled={sevimli.length > 0} />
-          </span>
-          <span>
-            <b>Sevimlilar</b>
-            <small>{sevimli.length ? `${sevimli.length} ta mahsulot` : 'Yurak bosilganlar'}</small>
-          </span>
-        </Link>
-      </div>
+      <Marquee />
 
       <div className="sec-head">
         <h2 className="sec-title">Kategoriyalar</h2>
