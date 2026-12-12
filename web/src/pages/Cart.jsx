@@ -44,7 +44,11 @@ export default function Cart() {
         {savat.map((item) => (
           <div className="crow" key={item.id}>
             <Link to={`/mahsulot/${item.id}`} className="crow-img">
-              <img src={item.rasm} alt={item.nom} loading="lazy" />
+              {item.rasm ? (
+                <img src={item.rasm} alt={item.nom} loading="lazy" />
+              ) : (
+                <span className="no-img">Rasm yo‘q</span>
+              )}
             </Link>
             <div className="crow-main">
               <Link to={`/mahsulot/${item.id}`} className="crow-name">

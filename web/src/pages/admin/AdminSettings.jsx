@@ -3,7 +3,12 @@ import { adminApi } from '../../lib/api.js';
 
 export default function AdminSettings() {
   const [banner, setBanner] = useState({ sarlavha: '', matn: '', tugma: '' });
-  const [telegram, setTelegram] = useState({ enabled: false, token: '', chatId: '' });
+  const [telegram, setTelegram] = useState({
+    token: '',
+    chatId: '',
+    username: '',
+    token_belirlangan: false,
+  });
   const [whatsapp, setWhatsapp] = useState('');
   const [xabar, setXabar] = useState('');
   const [busy, setBusy] = useState(false);
@@ -13,7 +18,7 @@ export default function AdminSettings() {
       .get('/api/admin/settings')
       .then((s) => {
         setBanner(s.banner || {});
-        setTelegram(s.telegram || { enabled: false, token: '', chatId: '' });
+        setTelegram(s.telegram || { token: '', chatId: '', username: '' });
         setWhatsapp(s.whatsapp || '');
       })
       .catch(() => {});
@@ -24,8 +29,13 @@ export default function AdminSettings() {
     setBusy(true);
     setXabar('');
     try {
-      await adminApi.patch('/api/admin/settings', { banner, telegram, whatsapp });
+      await adminApi.patch('/api/admin/settings', {
+        banner,
+        whatsapp,
+        telegram: { token: telegram.token, chatId: telegram.chatId, username: telegram.username },
+      });
       setXabar('Saqlandi ✓');
+      setTelegram((t) => ({ ...t, token: '', token_belirlangan: t.token_belirlangan || Boolean(t.token) }));
     } catch (err) {
       setXabar(err.message);
     } finally {
@@ -36,13 +46,17 @@ export default function AdminSettings() {
   const testTelegram = async () => {
     setXabar('');
     try {
-      await adminApi.patch('/api/admin/settings', { telegram });
+      await adminApi.patch('/api/admin/settings', {
+        telegram: { token: telegram.token, chatId: telegram.chatId, username: telegram.username },
+      });
       await adminApi.post('/api/admin/telegram-test', {});
       setXabar('Test xabar yuborildi ✓');
     } catch (err) {
       setXabar(err.message);
     }
   };
+
+  const ulangan = Boolean(telegram.chatId) && (telegram.token_belirlangan || Boolean(telegram.token));
 
   return (
     <form onSubmit={saqla}>
@@ -77,39 +91,15 @@ export default function AdminSettings() {
       </div>
 
       <div className="adm-card">
-        <b style={{ fontSize: 15 }}>Yangi buyurtma xabari</b>
+        <b style={{ fontSize: 15 }}>Xabarnoma</b>
         <p className="hint" style={{ margin: '6px 0 10px' }}>
-          Buyurtma tushganda Telegram’ga avtomatik xabar ketadi. Token va chat ID ni
-          @BotFather orqali oling. WhatsApp raqami buyurtmalar ro’yxatidagi tugmada ishlatiladi.
+          Yangi buyurtma va holat o’zgarishi Telegram’ga avtomatik yuboriladi. Token va chat ID
+          ni @BotFather orqali oling. WhatsApp raqami «Buyurtmalarim» va admin tugmalarida
+          ishlatiladi.
         </p>
+
         <label className="field">
-          <span>Telegram bot token</span>
-          <input
-            value={telegram.token || ''}
-            onChange={(e) => setTelegram({ ...telegram, token: e.target.value })}
-            placeholder="123456789:AA..."
-          />
-        </label>
-        <label className="field">
-          <span>Telegram chat ID</span>
-          <input
-            value={telegram.chatId || ''}
-            onChange={(e) => setTelegram({ ...telegram, chatId: e.target.value })}
-            placeholder="123456789"
-          />
-        </label>
-        <label className="pay" style={{ gridTemplateColumns: '1fr', marginBottom: 12 }}>
-          <label className={telegram.enabled ? 'on' : ''}>
-            <input
-              type="checkbox"
-              checked={Boolean(telegram.enabled)}
-              onChange={(e) => setTelegram({ ...telegram, enabled: e.target.checked })}
-            />
-            Telegram xabarnomasi yoqilgan
-          </label>
-        </label>
-        <label className="field">
-          <span>Do’kon WhatsApp raqami</span>
+          <span>WhatsApp raqam</span>
           <input
             value={whatsapp}
             onChange={(e) => setWhatsapp(e.target.value)}
@@ -117,9 +107,42 @@ export default function AdminSettings() {
             inputMode="tel"
           />
         </label>
-        <button type="button" className="mini-btn green" onClick={testTelegram}>
-          Test xabar yuborish
-        </button>
+
+        <label className="field">
+          <span>Telegram Bot Token</span>
+          <input
+            value={telegram.token || ''}
+            onChange={(e) => setTelegram({ ...telegram, token: e.target.value })}
+            placeholder={
+              telegram.token_belirlangan
+                ? 'Saqlangan — o’zgartirish uchun yangisini kiriting'
+                : '123456789:AA...'
+            }
+          />
+        </label>
+        <label className="field">
+          <span>Telegram Chat ID</span>
+          <input
+            value={telegram.chatId || ''}
+            onChange={(e) => setTelegram({ ...telegram, chatId: e.target.value })}
+            placeholder="123456789"
+          />
+        </label>
+        <label className="field">
+          <span>Telegram username (mijoz «Telegram ga yozish» tugmasi uchun)</span>
+          <input
+            value={telegram.username || ''}
+            onChange={(e) => setTelegram({ ...telegram, username: e.target.value })}
+            placeholder="tezbozor_admin"
+          />
+        </label>
+
+        <div className="row">
+          <button type="button" className="mini-btn green" onClick={testTelegram}>
+            Test xabar yuborish
+          </button>
+          <span className="hint">{ulangan ? 'Telegram ulangan ✓' : 'Token va chat ID kiriting'}</span>
+        </div>
       </div>
 
       {xabar && <div className="notice" style={{ marginBottom: 12 }}>{xabar}</div>}

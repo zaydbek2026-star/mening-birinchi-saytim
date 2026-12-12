@@ -4,7 +4,7 @@ import { useStore } from '../store/StoreContext.jsx';
 import { api } from '../lib/api.js';
 import { ORDER_STATUSES } from '../lib/categories.js';
 import { faqatRaqam, sanaVaqt } from '../lib/format.js';
-import { CheckIcon, ClockIcon } from '../components/Icons.jsx';
+import { CheckIcon, ClockIcon, TelegramIcon, WhatsAppIcon } from '../components/Icons.jsx';
 import Empty from '../components/Empty.jsx';
 
 export function StatusTrack({ holat }) {
@@ -30,29 +30,41 @@ export default function Orders() {
   const yangi = params.get('yangi');
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dokon, setDokon] = useState({ whatsapp: '', telegram_username: '' });
 
   useEffect(() => {
-    let active = true;
+    api.get('/api/settings').then(setDokon).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!telefon) {
       setLoading(false);
       return undefined;
     }
-    setLoading(true);
-    api
-      .get(`/api/orders?telefon=${encodeURIComponent(telefon)}`)
-      .then((res) => {
-        if (active) setOrders(res);
-      })
-      .catch(() => {
-        if (active) setOrders([]);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    let active = true;
+    const yukla = () =>
+      api
+        .get(`/api/orders?telefon=${encodeURIComponent(telefon)}`)
+        .then((res) => {
+          if (active) setOrders(res);
+        })
+        .catch(() => {
+          if (active) setOrders([]);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    yukla();
+    // Admin holatni o'zgartirsa, mijozda ham darhol ko'rinadi
+    const t = setInterval(yukla, 5000);
     return () => {
       active = false;
+      clearInterval(t);
     };
   }, [telefon]);
+
+  const waRaqam = String(dokon.whatsapp || '').replace(/\D/g, '');
+  const tgUser = String(dokon.telegram_username || '').replace(/^@/, '');
 
   return (
     <div className="page">
@@ -128,6 +140,33 @@ export default function Orders() {
             </div>
 
             <StatusTrack holat={order.holat} />
+
+            {(waRaqam || tgUser) && (
+              <div className="row mt8" style={{ flexWrap: 'wrap' }}>
+                {waRaqam && (
+                  <a
+                    className="wa-btn"
+                    href={`https://wa.me/${waRaqam}?text=${encodeURIComponent(
+                      `Salom! Buyurtma № ${order.raqam} (${faqatRaqam(order.jami)} so'm) bo'yicha yozyapman.`,
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <WhatsAppIcon size={15} /> WhatsApp ga yozish
+                  </a>
+                )}
+                {tgUser && (
+                  <a
+                    className="tg-btn"
+                    href={`https://t.me/${tgUser}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <TelegramIcon size={15} /> Telegram ga yozish
+                  </a>
+                )}
+              </div>
+            )}
           </article>
         ))}
       </div>

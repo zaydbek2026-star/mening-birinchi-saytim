@@ -24,6 +24,7 @@ export default function Checkout() {
   const [tel, setTel] = useState(telefon || '+998 ');
   const [manzil, setManzil] = useState(manzillar[0] || '');
   const [tolov, setTolov] = useState('naqd');
+  const [tgChat, setTgChat] = useState('');
   const [yuborilmoqda, setYuborilmoqda] = useState(false);
 
   if (!savat.length) {
@@ -53,6 +54,7 @@ export default function Checkout() {
         telefon: tel,
         manzil: manzil.trim(),
         tolov,
+        telegram_chat_id: tgChat.trim(),
         items: savat.map((i) => ({ id: i.id, qty: i.qty })),
       });
       telefonSaqla(tel);
@@ -107,6 +109,16 @@ export default function Checkout() {
             onChange={(e) => setManzil(e.target.value)}
             placeholder="Tuman, ko’cha, uy, xonadon"
             autoComplete="street-address"
+          />
+        </label>
+
+        <label className="field">
+          <span>Telegram Chat ID (ixtiyoriy)</span>
+          <input
+            value={tgChat}
+            onChange={(e) => setTgChat(e.target.value)}
+            placeholder="Buyurtma holati haqida xabar olish uchun"
+            inputMode="numeric"
           />
         </label>
 

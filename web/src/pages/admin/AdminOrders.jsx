@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { adminApi } from '../../lib/api.js';
+import { adminApi, api } from '../../lib/api.js';
 import { ORDER_STATUSES } from '../../lib/categories.js';
 import { faqatRaqam, sanaVaqt } from '../../lib/format.js';
 import { TelegramIcon, WhatsAppIcon } from '../../components/Icons.jsx';
@@ -19,17 +19,34 @@ function xabarMatni(order) {
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState('hammasi');
+  const [dokon, setDokon] = useState({ whatsapp: '', telegram_username: '' });
+  const [xato, setXato] = useState('');
+
+  const yukla = () => {
+    adminApi
+      .get('/api/admin/orders')
+      .then((res) => {
+        setOrders(res);
+        setXato('');
+      })
+      .catch((err) => setXato(err.message));
+  };
 
   useEffect(() => {
-    adminApi.get('/api/admin/orders').then(setOrders).catch(() => setOrders([]));
+    yukla();
+    api.get('/api/settings').then(setDokon).catch(() => {});
+    const t = setInterval(yukla, 5000);
+    return () => clearInterval(t);
   }, []);
 
   const setHolat = async (order, holat) => {
+    if (order.holat === holat) return;
     try {
       const updated = await adminApi.patch(`/api/admin/orders/${order.id}`, { holat });
       setOrders((old) => old.map((o) => (o.id === updated.id ? updated : o)));
-    } catch {
-      /* xato bo'lsa holat o'zgarmaydi */
+      setXato('');
+    } catch (err) {
+      setXato(err.message);
     }
   };
 
@@ -37,6 +54,8 @@ export default function AdminOrders() {
     () => (filter === 'hammasi' ? orders : orders.filter((o) => o.holat === filter)),
     [orders, filter],
   );
+
+  const dokonRaqam = String(dokon.whatsapp || '').replace(/\D/g, '');
 
   return (
     <div>
@@ -59,6 +78,8 @@ export default function AdminOrders() {
           </button>
         ))}
       </div>
+
+      {xato && <div className="notice" style={{ marginBottom: 12 }}>{xato}</div>}
 
       {filtered.length === 0 && (
         <div className="adm-card">
@@ -119,8 +140,18 @@ export default function AdminOrders() {
               target="_blank"
               rel="noreferrer"
             >
-              <WhatsAppIcon size={15} /> WhatsApp
+              <WhatsAppIcon size={15} /> Mijozga
             </a>
+            {dokonRaqam && (
+              <a
+                className="wa-btn"
+                href={`https://wa.me/${dokonRaqam}?text=${encodeURIComponent(xabarMatni(order))}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <WhatsAppIcon size={15} /> Adminga
+              </a>
+            )}
             <a
               className="tg-btn"
               href={`https://t.me/share/url?url=${encodeURIComponent('https://tezbozor.uz')}&text=${encodeURIComponent(

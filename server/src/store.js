@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS = {
     tugma: 'Xarid qilish',
     faol: true,
   },
-  telegram: { enabled: false, token: '', chatId: '' },
+  telegram: { enabled: false, token: '', chatId: '', username: '' },
   whatsapp: '',
   yetkazish_narxi: 0,
 };

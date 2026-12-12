@@ -16,28 +16,15 @@ export const api = {
     }).then(parse),
 };
 
-export function adminToken() {
-  return localStorage.getItem(TOKEN_KEY) || '';
-}
-
-export function setAdminToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
-}
-
+/** Admin panel parolsiz ochiq — token yuborilmaydi. */
 async function adminFetch(url, options = {}) {
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${adminToken()}`,
       ...(options.headers || {}),
     },
   });
-  if (res.status === 401) {
-    setAdminToken('');
-    throw new Error('Sessiya tugadi, qaytadan kiring');
-  }
   return parse(res);
 }
 
@@ -47,3 +34,12 @@ export const adminApi = {
   patch: (url, body) => adminFetch(url, { method: 'PATCH', body: JSON.stringify(body || {}) }),
   del: (url) => adminFetch(url, { method: 'DELETE' }),
 };
+
+export function adminToken() {
+  return localStorage.getItem(TOKEN_KEY) || '';
+}
+
+export function setAdminToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}

@@ -46,6 +46,7 @@ export function createOrder(input) {
     telefon,
     manzil,
     tolov,
+    telegram_chat_id: String(input.telegram_chat_id ?? '').trim(),
     items: qatorlar,
     summa,
     yetkazish,

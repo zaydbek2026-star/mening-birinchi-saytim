@@ -21,7 +21,11 @@ export default function ProductCard({ product }) {
     <article className="pcard">
       <Link to={`/mahsulot/${product.id}`} className="pcard-media" aria-label={product.nom}>
         {foiz > 0 && <span className="pcard-badge">-{foiz}%</span>}
-        <img src={product.rasm} alt={product.nom} loading="lazy" />
+        {product.rasm ? (
+          <img src={product.rasm} alt={product.nom} loading="lazy" />
+        ) : (
+          <span className="no-img">Rasm yo‘q</span>
+        )}
       </Link>
 
       <button

@@ -74,7 +74,11 @@ export default function ProductPage() {
           <HeartIcon size={20} filled={sevimli} />
         </button>
         <span className="pdp-pedestal" />
-        <img ref={imgRef} src={product.rasm} alt={product.nom} />
+        {product.rasm ? (
+          <img ref={imgRef} src={product.rasm} alt={product.nom} />
+        ) : (
+          <span className="no-img">Rasm yo‘q</span>
+        )}
       </div>
 
       <div className="sheet">
