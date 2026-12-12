@@ -30,9 +30,8 @@ docker compose -f docker-compose.base44.yml up -d --build
 
 ## Admin panel
 
-`/admin` — parol `.env.base44-defaults` dagi `ADMIN_PASSWORD` (dev: `tezbozor`).
-Dashboard > Secrets orqali haqiqiy parolni qo'ying; u compose `env_file` tartibi bo'yicha
-defaults faylidan ustun turadi.
+`/admin` — mijoz menyusida havola yo'q, faqat manzil orqali ochiladi va PIN so'raydi: `1234`.
+PIN to'g'ri bo'lsa sessiya davomida (sessionStorage) jadval ochiladi.
 
 Admin imkoniyatlari: mahsulot qo'shish/o'chirish, narx va eski narx (chegirma),
 kategoriya o'zgartirish, "Tugadi" tugmasi, buyurtmalar va holat, kunlik hisobot, banner.
@@ -44,8 +43,10 @@ kategoriya o'zgartirish, "Tugadi" tugmasi, buyurtmalar va holat, kunlik hisobot,
 - Choy-Kofe — 1-kategoriya, 102 ta mahsulot. Qolgan 7 kategoriya bo'sh: admin panel orqali
   to'ldiriladi (katalogda "hozircha mahsulot yo'q" holati ko'rsatiladi).
 - Buyurtma summasi serverda qayta hisoblanadi (mijoz yuborgan narxga ishonilmaydi).
-- Telegram xabarnomasi ixtiyoriy: admin > Sozlamalar da token + chat ID kiritilsa, yangi
-  buyurtmada `sendMessage` chaqiriladi. Token yo'q bo'lsa hech narsa yuborilmaydi.
+- Telegram bot: `@tezyetkaz_qoqon_bot`. Token Secrets dagi `TELEGRAM_BOT_TOKEN` dan (yoki
+  admin > Sozlamalar dagi qiymatdan) olinadi, kodda ochiq yozilmaydi. Yangi buyurtma admin
+  chat ID siga (`TELEGRAM_CHAT_ID`, standart `7265050173`), holat o'zgarishi mijozning chat
+  ID siga yuboriladi; token yo'q bo'lsa hech narsa yuborilmaydi.
 
 ## Rasm tayyorlash
 

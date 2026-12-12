@@ -4,7 +4,6 @@ import { useStore } from '../store/StoreContext.jsx';
 import { useApi } from '../lib/useApi.js';
 import { telefonKorinish } from '../lib/format.js';
 import {
-  BoxIcon,
   ChevronRightIcon,
   ClockIcon,
   HeartIcon,
@@ -98,13 +97,6 @@ export default function Profile() {
           </span>
           Sevimlilar
           <span className="muted small">{sevimli.length ? `${sevimli.length} ta` : ''}</span>
-          <ChevronRightIcon size={17} className="chev" />
-        </Link>
-        <Link to="/admin" className="menu-item">
-          <span className="menu-ico kul">
-            <BoxIcon size={19} />
-          </span>
-          Admin panel (egasi uchun)
           <ChevronRightIcon size={17} className="chev" />
         </Link>
       </div>

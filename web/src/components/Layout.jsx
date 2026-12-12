@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/StoreContext.jsx';
 import {
-  BoxIcon,
   CartIcon,
   GridIcon,
   HomeIcon,
@@ -106,9 +105,6 @@ export default function Layout() {
         </NavLink>
         <NavLink to="/profil" className={({ isActive }) => (isActive ? 'active' : '')}>
           <UserIcon size={21} /> Profil
-        </NavLink>
-        <NavLink to="/admin" className={({ isActive }) => (isActive ? 'active' : '')}>
-          <BoxIcon size={21} /> ADMIN
         </NavLink>
       </nav>
     </>

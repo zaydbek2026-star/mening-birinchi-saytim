@@ -27,9 +27,16 @@ app.use(express.json({ limit: '120mb' }));
 
 /* -------------------------------- xabarnoma ------------------------------- */
 
+/** Bot tokeni Secrets dagi TELEGRAM_BOT_TOKEN dan olinadi; sozlamalardagi qiymat ustun turadi. */
+const ADMIN_CHAT_ID = process.env.TELEGRAM_CHAT_ID || '7265050173';
+
 function telegramConfig() {
   const t = getDb().settings.telegram || {};
-  return { token: t.token || '', chatId: t.chatId || '', username: t.username || '' };
+  return {
+    token: t.token || process.env.TELEGRAM_BOT_TOKEN || '',
+    chatId: t.chatId || ADMIN_CHAT_ID,
+    username: t.username || '',
+  };
 }
 
 async function sendTelegram(chatId, text) {
@@ -59,15 +66,12 @@ function notifyWhatsApp(matn) {
 
 function orderMatn(order) {
   return [
-    '🛒 Yangi buyurtma — TEZ BOZOR',
-    `№ ${order.raqam} · ${order.jami} so'm`,
-    `Mijoz: ${order.ism}`,
-    `Telefon: ${order.telefon}`,
+    `🛒 Yangi buyurtma ${order.raqam}`,
+    `Summa: ${order.jami} so'm`,
+    `Mijoz: ${order.ism}, ${order.telefon}`,
     `Manzil: ${order.manzil}`,
     '',
     ...order.items.map((i) => `• ${i.nom} × ${i.qty} = ${i.narx * i.qty} so'm`),
-    '',
-    `Jami: ${order.jami} so'm`,
   ].join('\n');
 }
 
@@ -77,11 +81,12 @@ const HOLAT_XABAR = {
   yetkazildi: 'Buyurtmangiz Yetkazildi, rahmat!',
 };
 
+/** Mijozning Telegram chat ID si bo'lsa o'shanga, bo'lmasa admin chat ID siga yuboriladi. */
 function holatXabarYubor(order) {
   const matn = HOLAT_XABAR[order.holat];
   if (!matn) return;
   const chatId = order.telegram_chat_id || telegramConfig().chatId;
-  sendTelegram(chatId, `TEZ BOZOR · № ${order.raqam}\n${matn}`).then((ok) => {
+  sendTelegram(chatId, matn).then((ok) => {
     if (ok) console.log(`[telegram] ${order.raqam} holati: ${order.holat}`);
   });
 }
@@ -270,11 +275,11 @@ app.get('/api/admin/settings', (_req, res) => {
     whatsapp: s.whatsapp || '',
     yetkazish_narxi: s.yetkazish_narxi || 0,
     telegram: {
-      enabled: Boolean(s.telegram?.token && s.telegram?.chatId),
-      chatId: s.telegram?.chatId || '',
+      enabled: Boolean(telegramConfig().token),
+      chatId: s.telegram?.chatId || ADMIN_CHAT_ID,
       username: s.telegram?.username || '',
       token: '',
-      token_belirlangan: Boolean(s.telegram?.token),
+      token_belirlangan: Boolean(s.telegram?.token || process.env.TELEGRAM_BOT_TOKEN),
     },
   });
 });

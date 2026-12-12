@@ -93,9 +93,10 @@ export default function AdminSettings() {
       <div className="adm-card">
         <b style={{ fontSize: 15 }}>Xabarnoma</b>
         <p className="hint" style={{ margin: '6px 0 10px' }}>
-          Yangi buyurtma va holat o’zgarishi Telegram’ga avtomatik yuboriladi. Token va chat ID
-          ni @BotFather orqali oling. WhatsApp raqami «Buyurtmalarim» va admin tugmalarida
-          ishlatiladi.
+          Yangi buyurtma admin chat ID siga, holat o’zgarishi mijozga @tezyetkaz_qoqon_bot orqali
+          yuboriladi. Token Secrets dagi TELEGRAM_BOT_TOKEN dan olinadi — bu yerga faqat uni
+          almashtirmoqchi bo’lsangiz kiriting. WhatsApp raqami «Buyurtmalarim» va admin
+          tugmalarida ishlatiladi.
         </p>
 
         <label className="field">
