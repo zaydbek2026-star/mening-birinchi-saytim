@@ -37,7 +37,8 @@ import {
 } from './couriers.js';
 
 const PORT = Number(process.env.PORT) || 4000;
-const DATA_DIR = process.env.DATA_DIR || '/data';
+/** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/tezbozor-data' : '/data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
