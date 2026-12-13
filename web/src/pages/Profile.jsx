@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/StoreContext.jsx';
 import { useApi } from '../lib/useApi.js';
-import { telefonKorinish } from '../lib/format.js';
+import { faqatRaqam, sanaVaqt, telefonKorinish } from '../lib/format.js';
+import { ORDER_STATUSES } from '../lib/categories.js';
 import {
   ChevronRightIcon,
   ClockIcon,
@@ -26,6 +27,7 @@ export default function Profile() {
   } = useStore();
   const [tel, setTel] = useState(telefon || '+998 ');
   const [manzil, setManzil] = useState('');
+  const [ochiq, setOchiq] = useState(null);
 
   const { data: orders } = useApi(
     telefon ? `/api/orders?telefon=${encodeURIComponent(telefon)}` : '/api/orders?telefon=__yoq__',
@@ -99,6 +101,63 @@ export default function Profile() {
           <span className="muted small">{sevimli.length ? `${sevimli.length} ta` : ''}</span>
           <ChevronRightIcon size={17} className="chev" />
         </Link>
+      </div>
+
+      <div className="form">
+        <div className="between" style={{ marginBottom: 8 }}>
+          <b style={{ fontSize: 15 }}>Mening buyurtmalarim</b>
+          <span className="muted small">{orders?.length ? `${orders.length} ta` : ''}</span>
+        </div>
+
+        {!telefon && (
+          <p className="hint">Telefon raqamingizni saqlang — buyurtmalar shu yerda ko’rinadi.</p>
+        )}
+        {telefon && orders && orders.length === 0 && (
+          <p className="hint">Hozircha buyurtma yo’q.</p>
+        )}
+
+        {(orders || []).map((o) => (
+          <div className={`my-order ${ochiq === o.id ? 'on' : ''}`} key={o.id}>
+            <button
+              type="button"
+              className="my-order-head"
+              onClick={() => setOchiq(ochiq === o.id ? null : o.id)}
+            >
+              <div className="my-order-num">
+                <b>№ {o.raqam}</b>
+                <span className="ocard-date">{sanaVaqt(o.created_at)}</span>
+              </div>
+              <div className="my-order-sum">
+                <b>{faqatRaqam(o.jami)} so’m</b>
+                <span className={`status-pill ${o.holat}`}>
+                  {ORDER_STATUSES.find((s) => s.kalit === o.holat)?.nom || o.holat}
+                </span>
+              </div>
+              <ChevronRightIcon size={16} className={`chev ${ochiq === o.id ? 'open' : ''}`} />
+            </button>
+
+            {ochiq === o.id && (
+              <div className="my-order-body">
+                {o.items.map((i) => (
+                  <div className="my-order-row" key={i.id}>
+                    <span>
+                      {i.nom} × {i.qty}
+                    </span>
+                    <b>{faqatRaqam(i.narx * i.qty)} so’m</b>
+                  </div>
+                ))}
+                <div className="my-order-row">
+                  <span>Yetkazish</span>
+                  <b>{faqatRaqam(o.yetkazish)} so’m</b>
+                </div>
+                <div className="my-order-row">
+                  <span>Holat vaqti</span>
+                  <b>{sanaVaqt(o.updated_at)}</b>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="form">

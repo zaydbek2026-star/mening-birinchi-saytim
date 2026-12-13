@@ -1,12 +1,21 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/StoreContext.jsx';
+import { api } from '../lib/api.js';
 import { faqatRaqam } from '../lib/format.js';
-import { CartIcon, MinusIcon, PlusIcon, TrashIcon } from '../components/Icons.jsx';
+import { CartIcon, ClockIcon, MinusIcon, PlusIcon, TrashIcon } from '../components/Icons.jsx';
 import Empty from '../components/Empty.jsx';
 
 export default function Cart() {
   const { savat, savatSoni, savatSumma, miqdor, ochirish, savatTozalash } = useStore();
-  const yetkazish = 0;
+  const [yetkazish, setYetkazish] = useState(0);
+
+  useEffect(() => {
+    api
+      .get('/api/settings')
+      .then((s) => setYetkazish(Number(s.yetkazish_narxi) || 0))
+      .catch(() => {});
+  }, []);
 
   if (!savat.length) {
     return (
@@ -39,6 +48,10 @@ export default function Cart() {
           Tozalash
         </button>
       </div>
+
+      <p className="eta-line">
+        <ClockIcon size={15} /> Taxminiy yetkazish: 30 daqiqa
+      </p>
 
       <div className="mt14">
         {savat.map((item) => (
@@ -96,7 +109,7 @@ export default function Cart() {
         </div>
         <div className="summary-row">
           <span>Yetkazib berish</span>
-          <span className="free">0 so’m</span>
+          <b>{faqatRaqam(yetkazish)} so’m</b>
         </div>
         <div className="summary-total">
           <span>Jami</span>
@@ -105,7 +118,7 @@ export default function Cart() {
       </div>
 
       <Link to="/buyurtma" className="btn btn-primary btn-block btn-lg mt14">
-        Buyurtma berish · {faqatRaqam(savatSumma)} so’m
+        Buyurtma berish · {faqatRaqam(savatSumma + yetkazish)} so’m
       </Link>
     </div>
   );

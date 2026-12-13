@@ -18,7 +18,22 @@ export const DEFAULT_SETTINGS = {
   category_images: {},
   telegram: { enabled: false, token: '', chatId: '', username: '' },
   whatsapp: '',
-  yetkazish_narxi: 0,
+  yetkazish_narxi: 20000,
+  banners: [],
+  cards: [],
+  couriers: [],
+};
+
+export const DEFAULT_BANNER = {
+  sarlavha: 'Chegirma 30% gacha',
+  matn: 'Choy, kofe va bakaleya mahsulotlariga',
+  chegirma: '-30%',
+  rasm: '',
+  link: '/chegirmalar',
+  faol: true,
+  fon_rang: '#0AAD0A',
+  yozuv_rang: 'oq',
+  tartib: 1,
 };
 
 const DEFAULT_SKLAD = 20;
@@ -49,9 +64,16 @@ function freshDb() {
   return {
     products,
     orders: [],
-    settings: { ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), marquee: defaultMarquee(products) },
+    settings: {
+      ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+      marquee: defaultMarquee(products),
+      banners: [{ id: 1, ...DEFAULT_BANNER }],
+    },
     nextOrder: 1041,
     nextMarquee: (defaultMarquee(products).items.length || 0) + 1,
+    nextBanner: 2,
+    nextCard: 1,
+    nextCourier: 1,
   };
 }
 
@@ -69,6 +91,9 @@ function load() {
       },
       nextOrder: Number(parsed.nextOrder) || 1041,
       nextMarquee: Number(parsed.nextMarquee) || 1,
+      nextBanner: Number(parsed.nextBanner) || 1,
+      nextCard: Number(parsed.nextCard) || 1,
+      nextCourier: Number(parsed.nextCourier) || 1,
     };
   } catch {
     db = freshDb();
@@ -104,6 +129,33 @@ function load() {
   }
   if (!db.settings.category_images) {
     db.settings.category_images = {};
+    ozgardi = true;
+  }
+  // Ko'p bannerlar: eski yagona banner birinchi banner sifatida ko'chiriladi.
+  if (!Array.isArray(db.settings.banners)) {
+    db.settings.banners = db.settings.banner ? [{ id: 1, ...DEFAULT_BANNER, ...db.settings.banner }] : [];
+    db.nextBanner = db.settings.banners.length + 1;
+    ozgardi = true;
+  }
+  for (const banner of db.settings.banners) {
+    if (!banner.id) {
+      banner.id = db.nextBanner || 1;
+      db.nextBanner = banner.id + 1;
+      ozgardi = true;
+    }
+  }
+  if (!Array.isArray(db.settings.cards)) {
+    db.settings.cards = [];
+    ozgardi = true;
+  }
+  if (!Array.isArray(db.settings.couriers)) {
+    db.settings.couriers = [];
+    ozgardi = true;
+  }
+  // Bir marta: yetkazib berish narxi 20 000 so'm qilib belgilanadi.
+  if (!db.settings.yetkazish_seeded) {
+    if (!Number(db.settings.yetkazish_narxi)) db.settings.yetkazish_narxi = 20000;
+    db.settings.yetkazish_seeded = true;
     ozgardi = true;
   }
   if (ozgardi) save();

@@ -14,6 +14,12 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body || {}),
     }).then(parse),
+  patch: (url, body) =>
+    fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+    }).then(parse),
 };
 
 /** Admin panel parolsiz ochiq — token yuborilmaydi. */

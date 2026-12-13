@@ -13,7 +13,28 @@ import {
   deleteProduct,
   categoryCounts,
 } from './products.js';
-import { createOrder, listOrders, updateOrderStatus, dailyReport } from './orders.js';
+import {
+  createOrder,
+  listOrders,
+  updateOrderStatus,
+  assignCourier,
+  dailyReport,
+} from './orders.js';
+import {
+  BANKLAR,
+  listCards,
+  getCard,
+  createCard,
+  updateCard,
+  deleteCard,
+  publicCard,
+} from './cards.js';
+import {
+  listCouriers,
+  createCourier,
+  updateCourier,
+  deleteCourier,
+} from './couriers.js';
 
 const PORT = Number(process.env.PORT) || 4000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -67,24 +88,42 @@ function notifyWhatsApp(matn) {
 function orderMatn(order) {
   return [
     `🛒 Yangi buyurtma ${order.raqam}`,
-    `Summa: ${order.jami} so'm`,
+    `Summa: ${order.summa} so'm + yetkazish ${order.yetkazish} so'm = ${order.jami} so'm`,
     `Mijoz: ${order.ism}, ${order.telefon}`,
     `Manzil: ${order.manzil}`,
+    `To'lov: ${
+      order.tolov === 'karta'
+        ? `Karta (${order.tolov_karta?.bank || ''} ****${order.tolov_karta?.oxirgi4 || ''}) — Karta - tekshirish kerak`
+        : 'Naqd pulda'
+    }`,
     '',
     ...order.items.map((i) => `• ${i.nom} × ${i.qty} = ${i.narx * i.qty} so'm`),
   ].join('\n');
 }
 
 const HOLAT_XABAR = {
-  tayyorlanmoqda: 'Buyurtmangiz Tayyorlanmoqda, TEZ BOZOR',
+  qabul_qilindi: 'Buyurtmangiz qabul qilindi',
+  tayyorlanmoqda: 'Buyurtmangiz Tayyorlanmoqda',
   yolda: 'Kuryer yo‘lda, 30 daqiqada eshigingizda',
   yetkazildi: 'Buyurtmangiz Yetkazildi, rahmat!',
+  bekor_qilindi: 'Buyurtmangiz bekor qilindi',
 };
+
+function vaqtMatn(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const kun = String(d.getDate()).padStart(2, '0');
+  const oy = String(d.getMonth() + 1).padStart(2, '0');
+  const soat = String(d.getHours()).padStart(2, '0');
+  const daqiqa = String(d.getMinutes()).padStart(2, '0');
+  return `${kun}.${oy}.${d.getFullYear()} ${soat}:${daqiqa}`;
+}
 
 /** Mijozning Telegram chat ID si bo'lsa o'shanga, bo'lmasa admin chat ID siga yuboriladi. */
 function holatXabarYubor(order) {
-  const matn = HOLAT_XABAR[order.holat];
-  if (!matn) return;
+  const asos = HOLAT_XABAR[order.holat];
+  if (!asos) return;
+  const matn = `${asos}. ${order.raqam} · ${vaqtMatn(order.updated_at)}`;
   const chatId = order.telegram_chat_id || telegramConfig().chatId;
   sendTelegram(chatId, matn).then((ok) => {
     if (ok) console.log(`[telegram] ${order.raqam} holati: ${order.holat}`);
@@ -136,10 +175,61 @@ app.get('/api/settings', (_req, res) => {
   const { banner, yetkazish_narxi, whatsapp, telegram } = getDb().settings;
   res.json({
     banner,
-    yetkazish_narxi: yetkazish_narxi || 0,
+    yetkazish_narxi: Number(yetkazish_narxi) || 0,
     whatsapp: whatsapp || '',
     telegram_username: telegram?.username || '',
   });
+});
+
+/* ----------------------------- to'lov kartalari --------------------------- */
+/* Mijozga faqat faol kartalar va faqat bank, ega, oxirgi 4 raqam ko'rinadi. */
+
+app.get('/api/cards', (_req, res) => {
+  res.json(listCards({ faolOnly: true }).map(publicCard));
+});
+
+/** Nusxalash tugmasi uchun — raqam ekranga chiqarilmaydi, faqat clipboardga olinadi. */
+app.get('/api/cards/:id/raqam', (req, res) => {
+  const card = getCard(req.params.id);
+  if (!card || card.faol === false) return res.status(404).json({ xato: 'Karta topilmadi' });
+  return res.json({ raqam: card.raqam });
+});
+
+/* -------------------------------- bannerlar ------------------------------ */
+
+function bannerList(faolOnly) {
+  return (getDb().settings.banners || [])
+    .filter((b) => !faolOnly || b.faol !== false)
+    .sort((a, b) => (Number(a.tartib) || 0) - (Number(b.tartib) || 0));
+}
+
+app.get('/api/banners', (_req, res) => res.json(bannerList(true)));
+
+/* -------------------------------- kuryerlar ------------------------------ */
+
+/** Kuryer sahifasida ismni tanlash uchun — telefon ko'rsatilmaydi. */
+app.get('/api/couriers', (_req, res) => {
+  res.json(listCouriers().map((c) => ({ id: c.id, ism: c.ism })));
+});
+
+app.get('/api/courier/orders', (req, res) => {
+  res.json(listOrders({ kuryer_id: req.query.kuryer_id }));
+});
+
+/** Kuryer faqat o'ziga biriktirilgan buyurtma holatini Yo'lda / Yetkazildi qiladi. */
+app.patch('/api/courier/orders/:id', (req, res) => {
+  const { kuryer_id, holat } = req.body || {};
+  const order = listOrders({}).find((o) => String(o.id) === String(req.params.id));
+  if (!order) return res.status(404).json({ xato: 'Buyurtma topilmadi' });
+  if (String(order.kuryer_id) !== String(kuryer_id)) {
+    return res.status(403).json({ xato: 'Bu buyurtma sizga biriktirilmagan' });
+  }
+  if (!['yolda', 'yetkazildi'].includes(holat)) {
+    return res.status(400).json({ xato: 'Holat noto‘g‘ri' });
+  }
+  const yangilangan = updateOrderStatus(order.id, holat);
+  holatXabarYubor(yangilangan);
+  return res.json(yangilangan);
 });
 
 app.get('/api/products', (req, res) => {
@@ -173,7 +263,7 @@ app.post('/api/orders', (req, res) => {
     const tugaganlar = order.items
       .map((item) => getProduct(item.id))
       .filter((p) => p && Number(p.sklad) <= 0)
-      .map((p) => `${p.nom} tugadi, skladni to‘ldiring`);
+      .map((p) => `Mahsulot tugadi: ${p.nom}`);
     if (tugaganlar.length) {
       sendTelegram(telegramConfig().chatId, tugaganlar.join('\n')).then((ok) => {
         if (ok) console.log(`[telegram] sklad tugadi: ${tugaganlar.length} ta`);
@@ -207,13 +297,138 @@ app.get('/api/admin/orders', (_req, res) => res.json(listOrders({})));
 
 app.patch('/api/admin/orders/:id', (req, res) => {
   try {
-    const order = updateOrderStatus(req.params.id, req.body?.holat);
-    if (!order) return res.status(404).json({ xato: 'Buyurtma topilmadi' });
-    holatXabarYubor(order);
+    const body = req.body || {};
+    const oldin = listOrders({}).find((o) => String(o.id) === String(req.params.id));
+    if (!oldin) return res.status(404).json({ xato: 'Buyurtma topilmadi' });
+
+    let order = oldin;
+    if (body.kuryer_id !== undefined) {
+      order = assignCourier(req.params.id, body.kuryer_id || null);
+    }
+    if (body.holat !== undefined) {
+      order = updateOrderStatus(req.params.id, body.holat);
+      if (oldin.holat !== body.holat) holatXabarYubor(order);
+    }
     return res.json(order);
   } catch (error) {
     return res.status(400).json({ xato: error.message });
   }
+});
+
+/* --------------------------- admin: kartalar ----------------------------- */
+
+app.get('/api/admin/cards', (_req, res) => {
+  res.json({ kartalar: listCards({}), banklar: BANKLAR });
+});
+
+app.post('/api/admin/cards', (req, res) => {
+  try {
+    res.status(201).json(createCard(req.body || {}));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+app.patch('/api/admin/cards/:id', (req, res) => {
+  try {
+    const card = updateCard(req.params.id, req.body || {});
+    if (!card) return res.status(404).json({ xato: 'Karta topilmadi' });
+    return res.json(card);
+  } catch (error) {
+    return res.status(400).json({ xato: error.message });
+  }
+});
+
+app.delete('/api/admin/cards/:id', (req, res) => {
+  const ok = deleteCard(req.params.id);
+  if (!ok) return res.status(404).json({ xato: 'Karta topilmadi' });
+  return res.json({ ok: true });
+});
+
+/* --------------------------- admin: bannerlar ---------------------------- */
+
+app.get('/api/admin/banners', (_req, res) => res.json(bannerList(false)));
+
+app.post('/api/admin/banners', (req, res) => {
+  const db = getDb();
+  const body = req.body || {};
+  const banner = {
+    id: db.nextBanner || 1,
+    sarlavha: String(body.sarlavha ?? '').trim(),
+    matn: String(body.matn ?? '').trim(),
+    chegirma: String(body.chegirma ?? '').trim(),
+    rasm: String(body.rasm ?? '').trim(),
+    link: String(body.link ?? '').trim() || '/chegirmalar',
+    faol: body.faol !== false,
+    fon_rang: String(body.fon_rang ?? '').trim() || '#FFFFFF',
+    yozuv_rang: ['oq', 'qora', 'yashil'].includes(body.yozuv_rang) ? body.yozuv_rang : 'qora',
+    tartib: Number(body.tartib) || (db.settings.banners.length + 1),
+  };
+  db.nextBanner = banner.id + 1;
+  db.settings.banners.push(banner);
+  save();
+  res.status(201).json(banner);
+});
+
+app.patch('/api/admin/banners/:id', (req, res) => {
+  const banner = (getDb().settings.banners || []).find(
+    (b) => String(b.id) === String(req.params.id),
+  );
+  if (!banner) return res.status(404).json({ xato: 'Banner topilmadi' });
+  const body = req.body || {};
+  for (const key of ['sarlavha', 'matn', 'chegirma', 'rasm', 'link', 'fon_rang']) {
+    if (body[key] !== undefined) banner[key] = String(body[key]).trim();
+  }
+  if (body.yozuv_rang !== undefined) {
+    banner.yozuv_rang = ['oq', 'qora', 'yashil'].includes(body.yozuv_rang)
+      ? body.yozuv_rang
+      : banner.yozuv_rang;
+  }
+  if (body.tartib !== undefined) banner.tartib = Number(body.tartib) || banner.tartib;
+  if (body.faol !== undefined) banner.faol = body.faol === true;
+  save();
+  return res.json(banner);
+});
+
+app.delete('/api/admin/banners/:id', (req, res) => {
+  const db = getDb();
+  const oldin = db.settings.banners.length;
+  db.settings.banners = db.settings.banners.filter(
+    (b) => String(b.id) !== String(req.params.id),
+  );
+  if (db.settings.banners.length === oldin) {
+    return res.status(404).json({ xato: 'Banner topilmadi' });
+  }
+  save();
+  return res.json({ ok: true });
+});
+
+/* --------------------------- admin: kuryerlar ---------------------------- */
+
+app.get('/api/admin/couriers', (_req, res) => res.json(listCouriers()));
+
+app.post('/api/admin/couriers', (req, res) => {
+  try {
+    res.status(201).json(createCourier(req.body || {}));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+app.patch('/api/admin/couriers/:id', (req, res) => {
+  try {
+    const courier = updateCourier(req.params.id, req.body || {});
+    if (!courier) return res.status(404).json({ xato: 'Kuryer topilmadi' });
+    return res.json(courier);
+  } catch (error) {
+    return res.status(400).json({ xato: error.message });
+  }
+});
+
+app.delete('/api/admin/couriers/:id', (req, res) => {
+  const ok = deleteCourier(req.params.id);
+  if (!ok) return res.status(404).json({ xato: 'Kuryer topilmadi' });
+  return res.json({ ok: true });
 });
 
 app.post('/api/admin/products', (req, res) => {
@@ -225,8 +440,15 @@ app.post('/api/admin/products', (req, res) => {
 });
 
 app.patch('/api/admin/products/:id', (req, res) => {
+  const oldin = getProduct(req.params.id);
   const product = updateProduct(req.params.id, req.body || {});
   if (!product) return res.status(404).json({ xato: 'Mahsulot topilmadi' });
+  // Sklad 0 ga tushsa admin darhol ogohlantiriladi.
+  if (oldin && Number(oldin.sklad) > 0 && Number(product.sklad) === 0) {
+    sendTelegram(telegramConfig().chatId, `Mahsulot tugadi: ${product.nom}`).then((ok) => {
+      if (ok) console.log(`[telegram] tugadi: ${product.nom}`);
+    });
+  }
   return res.json(product);
 });
 
@@ -383,6 +605,9 @@ app.patch('/api/admin/settings', (req, res) => {
     db.settings.telegram = t;
   }
   if (body.whatsapp !== undefined) db.settings.whatsapp = String(body.whatsapp || '').trim();
+  if (body.yetkazish_narxi !== undefined) {
+    db.settings.yetkazish_narxi = Math.max(0, Number(body.yetkazish_narxi) || 0);
+  }
   save();
   res.json({ ok: true });
 });
