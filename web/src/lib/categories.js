@@ -48,6 +48,7 @@ export const ORDER_STATUSES = [
   { kalit: 'tayyorlanmoqda', nom: 'Tayyorlanmoqda' },
   { kalit: 'yolda', nom: "Yo'lda" },
   { kalit: 'yetkazildi', nom: 'Yetkazildi' },
+  { kalit: 'bekor_qilindi', nom: 'Bekor qilindi' },
 ];
 
 export function kategoriyaNom(slug) {

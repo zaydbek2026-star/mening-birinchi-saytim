@@ -8,10 +8,12 @@ import { CheckIcon, ClockIcon, TelegramIcon, WhatsAppIcon } from '../components/
 import Empty from '../components/Empty.jsx';
 
 export function StatusTrack({ holat }) {
-  const index = Math.max(0, ORDER_STATUSES.findIndex((s) => s.kalit === holat));
+  if (holat === 'bekor_qilindi') return null;
+  const qadamlar = ORDER_STATUSES.filter((s) => s.kalit !== 'bekor_qilindi');
+  const index = Math.max(0, qadamlar.findIndex((s) => s.kalit === holat));
   return (
     <div className="track">
-      {ORDER_STATUSES.map((s, i) => (
+      {qadamlar.map((s, i) => (
         <div
           key={s.kalit}
           className={`track-step ${i < index ? 'done' : ''} ${i === index ? 'now' : ''}`}
@@ -87,8 +89,10 @@ export default function Orders() {
             <CheckIcon size={22} />
           </span>
           <div>
-            <b style={{ fontSize: 15 }}>Buyurtma qabul qilindi</b>
-            <p className="small muted">Raqami: {yangi}. Tez orada qo’ng’iroq qilamiz.</p>
+            <b style={{ fontSize: 15 }}>Buyurtmangiz qabul qilindi</b>
+            <p className="small muted">
+              Raqami: {yangi}. Taxminan 30 daqiqada yetkazamiz.
+            </p>
           </div>
         </div>
       )}
@@ -123,9 +127,12 @@ export default function Orders() {
                 <div className="ocard-num">№ {order.raqam}</div>
                 <div className="ocard-date">{sanaVaqt(order.created_at)}</div>
               </div>
-              <span className={`status-pill ${order.holat}`}>
-                {ORDER_STATUSES.find((s) => s.kalit === order.holat)?.nom || order.holat}
-              </span>
+              <div style={{ textAlign: 'right' }}>
+                <span className={`status-pill ${order.holat}`}>
+                  {ORDER_STATUSES.find((s) => s.kalit === order.holat)?.nom || order.holat}
+                </span>
+                <div className="ocard-date">{sanaVaqt(order.updated_at)}</div>
+              </div>
             </div>
 
             <div className="ocard-items">
@@ -134,7 +141,8 @@ export default function Orders() {
 
             <div className="ocard-total">
               <span>
-                {order.tolov === 'karta' ? 'Karta' : 'Naqd'} · yetkazish 0 so’m
+                {order.tolov === 'karta' ? 'Karta' : 'Naqd'} · yetkazish{' '}
+                {faqatRaqam(order.yetkazish)} so’m
               </span>
               <b>{faqatRaqam(order.jami)} so’m</b>
             </div>

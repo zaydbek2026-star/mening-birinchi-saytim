@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../lib/useApi.js';
 import Hero from '../components/Hero.jsx';
+import HomeSearch from '../components/HomeSearch.jsx';
 import CategoryStrip from '../components/CategoryStrip.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
 import Marquee from '../components/Marquee.jsx';
@@ -14,13 +15,14 @@ import {
 export default function Home() {
   const kats = useApi('/api/categories');
   const mashhur = useApi('/api/products?mashhur=1');
-  const sozlama = useApi('/api/settings');
+  const bannerlar = useApi('/api/banners');
 
   const mashhurList = (mashhur.data || []).slice(0, 8);
 
   return (
     <div className="page">
-      <Hero banner={sozlama.data?.banner} products={mashhur.data || []} />
+      <HomeSearch />
+      <Hero banners={bannerlar.data || []} products={mashhur.data || []} />
 
       <Marquee />
 

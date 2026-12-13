@@ -1,6 +1,8 @@
 import { getDb, save } from './store.js';
 import { getProduct } from './products.js';
 import { ORDER_STATUSES } from './data/categories.js';
+import { getCard, oxirgi4 } from './cards.js';
+import { getCourier } from './couriers.js';
 
 const STATUS_KEYS = ORDER_STATUSES.map((s) => s.kalit);
 
@@ -17,10 +19,17 @@ export function createOrder(input) {
   const tolov = input.tolov === 'karta' ? 'karta' : 'naqd';
   const items = Array.isArray(input.items) ? input.items : [];
 
-  if (!ism) throw new Error('Ismni kiriting');
-  if (telefon.length < 9) throw new Error('Telefon raqamini to‘g‘ri kiriting');
+  if (!ism) throw new Error('Ismingizni kiriting');
+  if (!telefon.replace(/\D/g, '')) throw new Error('Telefon raqamingizni yozing');
+  if (telefon.replace(/\D/g, '').length < 9) throw new Error('Telefon raqamini to‘g‘ri kiriting');
   if (!manzil) throw new Error('Manzilni kiriting');
   if (!items.length) throw new Error('Savat bo‘sh');
+
+  let karta = null;
+  if (tolov === 'karta') {
+    karta = getCard(input.karta_id);
+    if (!karta || karta.faol === false) throw new Error('To‘lov kartasini tanlang');
+  }
 
   const qatorlar = [];
   for (const item of items) {
@@ -41,7 +50,8 @@ export function createOrder(input) {
   if (!qatorlar.length) throw new Error('Savatdagi mahsulotlar tugagan');
 
   const summa = qatorlar.reduce((total, row) => total + row.narx * row.qty, 0);
-  const yetkazish = 0;
+  const yetkazish = Math.max(0, Number(db.settings.yetkazish_narxi) || 0);
+  const now = new Date().toISOString();
   const order = {
     id: db.nextOrder,
     raqam: `TB-${db.nextOrder}`,
@@ -49,13 +59,21 @@ export function createOrder(input) {
     telefon,
     manzil,
     tolov,
+    tolov_holati: tolov === 'karta' ? 'tekshirish_kerak' : 'naqd',
+    tolov_karta: karta
+      ? { id: karta.id, bank: karta.bank, ega: karta.ega, oxirgi4: oxirgi4(karta.raqam) }
+      : null,
     telegram_chat_id: String(input.telegram_chat_id ?? '').trim(),
+    kuryer_id: null,
+    kuryer_ism: '',
+    kuryer_telefon: '',
     items: qatorlar,
     summa,
     yetkazish,
     jami: summa + yetkazish,
     holat: 'qabul_qilindi',
-    created_at: new Date().toISOString(),
+    created_at: now,
+    updated_at: now,
   };
   db.nextOrder += 1;
   db.orders.unshift(order);
@@ -68,8 +86,11 @@ export function createOrder(input) {
   return order;
 }
 
-export function listOrders({ telefon } = {}) {
-  const orders = getDb().orders;
+export function listOrders({ telefon, kuryer_id } = {}) {
+  let orders = getDb().orders;
+  if (kuryer_id !== undefined && kuryer_id !== null && kuryer_id !== '') {
+    orders = orders.filter((o) => String(o.kuryer_id) === String(kuryer_id));
+  }
   if (!telefon) return orders;
   const target = cleanPhone(telefon);
   return orders.filter((o) => cleanPhone(o.telefon) === target);
@@ -84,6 +105,25 @@ export function updateOrderStatus(id, holat) {
   const order = getOrder(id);
   if (!order) return null;
   order.holat = holat;
+  order.updated_at = new Date().toISOString();
+  save();
+  return order;
+}
+
+export function assignCourier(id, kuryerId) {
+  const order = getOrder(id);
+  if (!order) return null;
+  if (!kuryerId) {
+    order.kuryer_id = null;
+    order.kuryer_ism = '';
+    order.kuryer_telefon = '';
+  } else {
+    const courier = getCourier(kuryerId);
+    if (!courier) throw new Error('Kuryer topilmadi');
+    order.kuryer_id = courier.id;
+    order.kuryer_ism = courier.ism;
+    order.kuryer_telefon = courier.telefon;
+  }
   order.updated_at = new Date().toISOString();
   save();
   return order;

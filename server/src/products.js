@@ -39,7 +39,7 @@ export function createProduct(input) {
     narx,
     eski_narx: eski > narx ? eski : null,
     kategoriya,
-    sklad: Math.max(0, toNumber(input.sklad, 20)),
+    sklad: Math.min(1000, Math.max(0, toNumber(input.sklad, 20))),
     bor_yoqligi: input.bor_yoqligi !== false,
     mashhur: input.mashhur === true,
     tavsif: normalizeText(input.tavsif) || 'Original qadoq. 30 daqiqada eshigingizda.',
@@ -63,7 +63,7 @@ export function updateProduct(id, patch) {
     product.eski_narx = eski > product.narx ? eski : null;
   }
   if (patch.sklad !== undefined) {
-    product.sklad = Math.max(0, toNumber(patch.sklad, Number(product.sklad) || 0));
+    product.sklad = Math.min(1000, Math.max(0, toNumber(patch.sklad, Number(product.sklad) || 0)));
   }
   if (patch.bor_yoqligi !== undefined) product.bor_yoqligi = patch.bor_yoqligi === true;
   if (patch.mashhur !== undefined) product.mashhur = patch.mashhur === true;

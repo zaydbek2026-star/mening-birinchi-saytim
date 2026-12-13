@@ -45,7 +45,9 @@ export default function ProductPage() {
     );
   }
 
-  const tugagan = product.bor_yoqligi === false;
+  const skladSon = Number(product.sklad);
+  const tugagan =
+    product.bor_yoqligi === false || (Number.isFinite(skladSon) && skladSon <= 0);
   const foiz = chegirmaFoiz(product.narx, product.eski_narx);
   const sevimli = sevimlimi(product.id);
 

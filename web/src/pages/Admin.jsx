@@ -8,11 +8,17 @@ import AdminSettings from './admin/AdminSettings.jsx';
 import AdminSklad from './admin/AdminSklad.jsx';
 import AdminBanner from './admin/AdminBanner.jsx';
 import AdminMarquee from './admin/AdminMarquee.jsx';
+import AdminCards from './admin/AdminCards.jsx';
+import AdminCouriers from './admin/AdminCouriers.jsx';
+import AdminDelivery from './admin/AdminDelivery.jsx';
 
 const TABS = [
   { kalit: 'mahsulotlar', nom: 'Mahsulotlar' },
   { kalit: 'buyurtmalar', nom: 'Buyurtmalar' },
   { kalit: 'sklad', nom: 'Sklad' },
+  { kalit: 'kartalar', nom: 'To‘lov kartalari' },
+  { kalit: 'kuryerlar', nom: 'Kuryerlar' },
+  { kalit: 'yetkazish', nom: 'Yetkazib berish' },
   { kalit: 'banner', nom: 'Banner / Reklama' },
   { kalit: 'marquee', nom: 'Begushiy qator' },
   { kalit: 'hisobot', nom: 'Kunlik hisobot' },
@@ -101,6 +107,9 @@ export default function Admin() {
       {tab === 'mahsulotlar' && <ProductAdmin />}
       {tab === 'buyurtmalar' && <AdminOrders />}
       {tab === 'sklad' && <AdminSklad />}
+      {tab === 'kartalar' && <AdminCards />}
+      {tab === 'kuryerlar' && <AdminCouriers />}
+      {tab === 'yetkazish' && <AdminDelivery />}
       {tab === 'banner' && <AdminBanner />}
       {tab === 'marquee' && <AdminMarquee />}
       {tab === 'hisobot' && <AdminDashboard />}

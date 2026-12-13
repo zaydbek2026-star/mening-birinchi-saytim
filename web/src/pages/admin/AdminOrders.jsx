@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { adminApi, api } from '../../lib/api.js';
 import { ORDER_STATUSES } from '../../lib/categories.js';
-import { faqatRaqam, sanaVaqt } from '../../lib/format.js';
+import { faqatRaqam, sanaVaqt, telefonKorinish } from '../../lib/format.js';
 import { TelegramIcon, WhatsAppIcon } from '../../components/Icons.jsx';
 
 function xabarMatni(order) {
@@ -10,14 +10,24 @@ function xabarMatni(order) {
     `Mijoz: ${order.ism}`,
     `Telefon: ${order.telefon}`,
     `Manzil: ${order.manzil}`,
-    `To’lov: ${order.tolov === 'karta' ? 'Karta' : 'Naqd'}`,
+    `To’lov: ${
+      order.tolov === 'karta'
+        ? `Karta (${order.tolov_karta?.bank || ''} ****${order.tolov_karta?.oxirgi4 || ''})`
+        : 'Naqd'
+    }`,
     ...order.items.map((i) => `• ${i.nom} × ${i.qty} = ${i.narx * i.qty} so’m`),
-    `Jami: ${order.jami} so’m`,
+    `Yetkazish: ${faqatRaqam(order.yetkazish)} so’m`,
+    `Jami: ${faqatRaqam(order.jami)} so’m`,
   ].join('\n');
+}
+
+function xaritaHavola(manzil) {
+  return `https://yandex.com/maps/?text=${encodeURIComponent(manzil || '')}`;
 }
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
+  const [couriers, setCouriers] = useState([]);
   const [filter, setFilter] = useState('hammasi');
   const [dokon, setDokon] = useState({ whatsapp: '', telegram_username: '' });
   const [xato, setXato] = useState('');
@@ -35,6 +45,7 @@ export default function AdminOrders() {
   useEffect(() => {
     yukla();
     api.get('/api/settings').then(setDokon).catch(() => {});
+    adminApi.get('/api/admin/couriers').then(setCouriers).catch(() => {});
     const t = setInterval(yukla, 5000);
     return () => clearInterval(t);
   }, []);
@@ -43,6 +54,18 @@ export default function AdminOrders() {
     if (order.holat === holat) return;
     try {
       const updated = await adminApi.patch(`/api/admin/orders/${order.id}`, { holat });
+      setOrders((old) => old.map((o) => (o.id === updated.id ? updated : o)));
+      setXato('');
+    } catch (err) {
+      setXato(err.message);
+    }
+  };
+
+  const setKuryer = async (order, kuryerId) => {
+    try {
+      const updated = await adminApi.patch(`/api/admin/orders/${order.id}`, {
+        kuryer_id: kuryerId ? Number(kuryerId) : null,
+      });
       setOrders((old) => old.map((o) => (o.id === updated.id ? updated : o)));
       setXato('');
     } catch (err) {
@@ -100,13 +123,31 @@ export default function AdminOrders() {
           </div>
 
           <div className="mt8" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
-            <b>{order.ism}</b> · {order.telefon}
+            <b>{order.ism}</b> ·{' '}
+            <a href={`tel:${order.telefon}`} style={{ color: 'var(--green-dark)' }}>
+              {telefonKorinish(order.telefon)}
+            </a>
             <br />
             <span className="muted">{order.manzil}</span>
             <br />
             <span className="muted">
-              To’lov: {order.tolov === 'karta' ? 'Karta' : 'Naqd'} · Yetkazish: 0 so’m
+              To’lov: {order.tolov === 'karta' ? 'Karta' : 'Naqd'} · Yetkazish:{' '}
+              {faqatRaqam(order.yetkazish)} so’m
             </span>
+          </div>
+
+          <div className="row mt8" style={{ flexWrap: 'wrap' }}>
+            {order.tolov === 'karta' && (
+              <span className="tag orange">Karta - tekshirish kerak</span>
+            )}
+            <a
+              className="mini-btn"
+              href={xaritaHavola(order.manzil)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Manzilni xaritada ochish
+            </a>
           </div>
 
           <div className="ocard-items">
@@ -116,6 +157,27 @@ export default function AdminOrders() {
           <div className="ocard-total">
             <span>Jami</span>
             <b>{faqatRaqam(order.jami)} so’m</b>
+          </div>
+
+          <div className="row mt8" style={{ flexWrap: 'wrap' }}>
+            <span className="small muted">Kuryer:</span>
+            <select
+              className="mini-select"
+              value={order.kuryer_id || ''}
+              onChange={(e) => setKuryer(order, e.target.value)}
+            >
+              <option value="">Tanlanmagan</option>
+              {couriers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.ism}
+                </option>
+              ))}
+            </select>
+            {order.kuryer_telefon && (
+              <a className="mini-btn" href={`tel:${order.kuryer_telefon}`}>
+                Kuryerga qo‘ng‘iroq
+              </a>
+            )}
           </div>
 
           <div className="status-picker">
