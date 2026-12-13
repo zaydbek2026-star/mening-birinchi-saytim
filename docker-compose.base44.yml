@@ -1,0 +1,78 @@
+# TEZ BOZOR — sandbox uchun ishlab chiqish muhiti.
+# Manba kod bind-mount qilinadi va dev-serverlar (Vite / node --watch) bilan ishlaydi.
+services:
+  api:
+    image: node:22-alpine
+    working_dir: /app
+    command:
+      - sh
+      - -ec
+      - |
+        npm install --no-audit --no-fund
+        exec node --watch src/index.js
+    volumes:
+      - ${BASE44_PROJECT_ROOT}/server:/app
+      - api_modules:/app/node_modules
+      - tezbozor_data:/data
+    environment:
+      - PORT=4000
+      - DATA_DIR=/data
+      - NODE_ENV=development
+      - BASE44_PREVIEW_MODE
+    env_file:
+      # 1) repo ichidagi dev placeholderlar, 2) platforma sirlari (ustun turadi)
+      - ./.env.base44-defaults
+      - /run/base44/app.env
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+    restart: on-failure
+
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    command:
+      - sh
+      - -ec
+      - npm install --no-audit --no-fund && exec npx vite --host 0.0.0.0 --port 3000
+    ports:
+      - '3000:3000'
+    volumes:
+      - ${BASE44_PROJECT_ROOT}/web:/app
+      - web_modules:/app/node_modules
+    environment:
+      - API_URL=http://api:4000
+      - BASE44_PREVIEW_MODE
+      - BASE44_SANDBOX_HOST_DOMAIN
+      - BASE44_PUBLIC_HOST_SUFFIX
+      - __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    restart: on-failure
+
+volumes:
+  api_modules:
+  web_modules:
+  tezbozor_data:
