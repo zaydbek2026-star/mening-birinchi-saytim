@@ -179,6 +179,15 @@ export default function Orders() {
             <StatusTrack holat={order.holat} tolov={order.tolov} />
 
             {order.tolov === 'karta' &&
+              ['qabul_qilindi', 'tayyorlanmoqda', 'yolda', 'yetkazildi'].includes(
+                order.holat,
+              ) && (
+                <div className="row mt8">
+                  <span className="tag green">✅ Chek qabul qilindi</span>
+                </div>
+              )}
+
+            {order.tolov === 'karta' &&
               order.holat === 'tolov_kutilmoqda' &&
               order.raqam !== yangi && (
               <div className="mt8">
