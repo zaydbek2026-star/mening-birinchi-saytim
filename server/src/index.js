@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
-import { getDb, save } from './store.js';
+import { getDb, save, initDb, flushRemote } from './store.js';
 import { CATEGORIES, CATEGORY_SLUGS, ORDER_STATUSES } from './data/categories.js';
 import {
   listProducts,
@@ -46,6 +46,24 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const app = express();
 // ZIP import uchun katta hajm kerak (102 ta rasm)
 app.use(express.json({ limit: '120mb' }));
+
+/** Masofaviy baza sozlangan bo'lsa (Vercel) u birinchi so'rovdan oldin yuklanadi. */
+app.use(async (_req, _res, next) => {
+  try {
+    await initDb();
+    next();
+  } catch (error) {
+    console.warn('[baza] yuklanmadi:', error.message);
+    next(error);
+  }
+});
+
+/** O'zgarishlar masofaviy bazaga yozilgach javob yuboriladi. */
+app.use((_req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = (body) => flushRemote().then(() => json(body));
+  next();
+});
 
 /* -------------------------------- xabarnoma ------------------------------- */
 
@@ -677,6 +695,10 @@ app.post('/api/admin/upload', (req, res) => {
 });
 
 app.use('/api/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+
+app.use((error, _req, res, _next) => {
+  res.status(500).json({ xato: `Baza yuklanmadi: ${error.message}` });
+});
 
 app.use((_req, res) => res.status(404).json({ xato: 'Topilmadi' }));
 

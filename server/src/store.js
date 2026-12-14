@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SEED_PRODUCTS } from './data/seed-products.js';
 import { ADMIN_PRODUCTS, ADMIN_CARDS } from './data/seed-admin.js';
+import { remoteBormi, remoteGet, remoteSet } from './db-remote.js';
 
 /** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
 const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/tezbozor-data' : '/data');
@@ -41,6 +42,8 @@ export const DEFAULT_BANNER = {
 const DEFAULT_SKLAD = 20;
 
 let db = null;
+/** Masofaviy bazaga yozilmagan o'zgarishlar bor-yo'qligi. */
+let remoteDirty = false;
 
 /** Chegirmali mahsulotlardan boshlang'ich begushiy qator tayyorlanadi. */
 function defaultMarquee(products) {
@@ -85,30 +88,38 @@ function freshDb() {
   };
 }
 
-function load() {
+function normalize(parsed) {
+  db = {
+    products: Array.isArray(parsed.products) ? parsed.products : [],
+    orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...(parsed.settings || {}),
+      banner: { ...DEFAULT_SETTINGS.banner, ...(parsed.settings?.banner || {}) },
+    },
+    nextOrder: Number(parsed.nextOrder) || 1041,
+    nextMarquee: Number(parsed.nextMarquee) || 1,
+    nextBanner: Number(parsed.nextBanner) || 1,
+    nextCard: Number(parsed.nextCard) || 1,
+    nextCourier: Number(parsed.nextCourier) || 1,
+  };
+  return db;
+}
+
+function loadFile() {
   try {
-    const raw = fs.readFileSync(DB_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    db = {
-      products: Array.isArray(parsed.products) ? parsed.products : [],
-      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
-      settings: {
-        ...DEFAULT_SETTINGS,
-        ...(parsed.settings || {}),
-        banner: { ...DEFAULT_SETTINGS.banner, ...(parsed.settings?.banner || {}) },
-      },
-      nextOrder: Number(parsed.nextOrder) || 1041,
-      nextMarquee: Number(parsed.nextMarquee) || 1,
-      nextBanner: Number(parsed.nextBanner) || 1,
-      nextCard: Number(parsed.nextCard) || 1,
-      nextCourier: Number(parsed.nextCourier) || 1,
-    };
+    normalize(JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
   } catch {
     db = freshDb();
     save();
     return db;
   }
 
+  return migrate();
+}
+
+/** Eski bazalarni yangi maydonlar bilan to'ldiradi. */
+function migrate() {
   // Sklad maydoni bo'lmagan eski mahsulotlarga boshlang'ich son beriladi.
   let ozgardi = false;
   for (const p of db.products) {
@@ -171,14 +182,54 @@ function load() {
 }
 
 export function getDb() {
-  return db || load();
+  return db || loadFile();
+}
+
+/**
+ * Birinchi so'rovdan oldin chaqiriladi. Masofaviy baza sozlangan bo'lsa
+ * (Vercel) ma'lumot o'sha yerdan o'qiladi — fayl tizimi vaqtinchalik.
+ */
+export async function initDb() {
+  if (db) return db;
+  if (remoteBormi) {
+    const raw = await remoteGet();
+    if (raw) {
+      normalize(JSON.parse(raw));
+      migrate();
+      return db;
+    }
+    db = freshDb();
+    save();
+    await flushRemote();
+    return db;
+  }
+  return loadFile();
+}
+
+/** Masofaviy bazaga yozilmagan o'zgarishlarni yuboradi (javob yuborishdan oldin). */
+export async function flushRemote() {
+  if (!remoteBormi || !remoteDirty || !db) return;
+  const json = JSON.stringify(db);
+  remoteDirty = false;
+  try {
+    await remoteSet(json);
+  } catch (error) {
+    remoteDirty = true;
+    console.warn('[baza] masofaviy yozish:', error.message);
+  }
 }
 
 export function save() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
-  fs.renameSync(tmp, DB_FILE);
+  remoteDirty = true;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
+    fs.renameSync(tmp, DB_FILE);
+  } catch (error) {
+    // Vercel'da fayl yozilmasa ham masofaviy baza ishlayveradi.
+    console.warn('[baza] faylga yozilmadi:', error.message);
+  }
 }
 
 export function nextProductId() {
