@@ -121,6 +121,18 @@ function vaqtMatn(iso) {
   return `${kun}.${oy}.${d.getFullYear()} ${soat}:${daqiqa}`;
 }
 
+/** Admin chekni tasdiqlaganda mijozga «chek qabul qilindi» xabari boradi. */
+function chekQabulXabarYubor(order) {
+  const matn = [
+    `✅ Chek qabul qilindi. ${order.raqam} · ${vaqtMatn(order.updated_at)}`,
+    'Buyurtmangiz qabul qilindi va tayyorlanmoqda.',
+  ].join('\n');
+  const chatId = order.telegram_chat_id || telegramConfig().chatId;
+  sendTelegram(chatId, matn).then((ok) => {
+    if (ok) console.log(`[telegram] ${order.raqam} chek qabul qilindi`);
+  });
+}
+
 /** Mijozning Telegram chat ID si bo'lsa o'shanga, bo'lmasa admin chat ID siga yuboriladi. */
 function holatXabarYubor(order) {
   const asos = HOLAT_XABAR[order.holat];
@@ -306,13 +318,22 @@ app.patch('/api/admin/orders/:id', (req, res) => {
     const oldin = listOrders({}).find((o) => String(o.id) === String(req.params.id));
     if (!oldin) return res.status(404).json({ xato: 'Buyurtma topilmadi' });
 
+    // oldin.holat ni oldindan yozib olamiz: updateOrderStatus shu obyektni o'zgartiradi.
+    const oldingiHolat = oldin.holat;
     let order = oldin;
     if (body.kuryer_id !== undefined) {
       order = assignCourier(req.params.id, body.kuryer_id || null);
     }
     if (body.holat !== undefined) {
       order = updateOrderStatus(req.params.id, body.holat);
-      if (oldin.holat !== body.holat) holatXabarYubor(order);
+      if (oldingiHolat !== body.holat) {
+        // Karta to'lovida chek tasdiqlangani mijozga alohida xabar qilinadi.
+        if (oldingiHolat === 'tolov_kutilmoqda' && body.holat === 'qabul_qilindi') {
+          chekQabulXabarYubor(order);
+        } else {
+          holatXabarYubor(order);
+        }
+      }
     }
     return res.json(order);
   } catch (error) {
