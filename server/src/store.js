@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SEED_PRODUCTS } from './data/seed-products.js';
+import { ADMIN_PRODUCTS, ADMIN_CARDS } from './data/seed-admin.js';
 
 /** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
 const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/tezbozor-data' : '/data');
@@ -61,19 +62,25 @@ function defaultMarquee(products) {
 }
 
 function freshDb() {
-  const products = SEED_PRODUCTS.map((p) => ({ sklad: DEFAULT_SKLAD, ...p }));
+  // Admin panelda qo'shilgan mahsulotlar ham kod bilan birga keladi (seed-admin.js).
+  const products = [...SEED_PRODUCTS, ...ADMIN_PRODUCTS].map((p) => ({
+    sklad: DEFAULT_SKLAD,
+    ...p,
+  }));
+  const cards = ADMIN_CARDS.map((c) => ({ faol: true, ...c }));
   return {
     products,
     orders: [],
     settings: {
       ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+      cards,
       marquee: defaultMarquee(products),
       banners: [{ id: 1, ...DEFAULT_BANNER }],
     },
     nextOrder: 1041,
     nextMarquee: (defaultMarquee(products).items.length || 0) + 1,
     nextBanner: 2,
-    nextCard: 1,
+    nextCard: Math.max(0, ...cards.map((c) => Number(c.id) || 0)) + 1,
     nextCourier: 1,
   };
 }
