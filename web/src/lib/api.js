@@ -1,13 +1,37 @@
+import { fallbackGet } from './fallback.js';
+
 const TOKEN_KEY = 'tezbozor_admin_token';
+const TIMEOUT_MS = 8000;
 
 async function parse(res) {
+  const turi = res.headers.get('content-type') || '';
+  // Server HTML qaytarsa (masalan, Vercel xato sahifasi) JSON deb o'qib bo'lmaydi.
+  if (!turi.includes('application/json')) {
+    throw new Error(res.ok ? 'Server javobi noto‘g‘ri' : 'Xatolik yuz berdi');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.xato || 'Xatolik yuz berdi');
   return data;
 }
 
+/** O'qish so'rovi: javob kelmasa ham mahalliy katalog bilan do'kon ochiladi. */
+async function getWithFallback(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    return await parse(res);
+  } catch (error) {
+    const zaxira = fallbackGet(url);
+    if (zaxira !== undefined) return zaxira;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const api = {
-  get: (url) => fetch(url).then(parse),
+  get: (url) => getWithFallback(url),
   post: (url, body) =>
     fetch(url, {
       method: 'POST',

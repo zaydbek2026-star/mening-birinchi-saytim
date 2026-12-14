@@ -44,6 +44,7 @@ export const CATEGORIES = [
 ];
 
 export const ORDER_STATUSES = [
+  { kalit: 'tolov_kutilmoqda', nom: 'To‘lov kutilmoqda / Chek kutilmoqda' },
   { kalit: 'qabul_qilindi', nom: 'Qabul qilindi' },
   { kalit: 'tayyorlanmoqda', nom: 'Tayyorlanmoqda' },
   { kalit: 'yolda', nom: "Yo'lda" },

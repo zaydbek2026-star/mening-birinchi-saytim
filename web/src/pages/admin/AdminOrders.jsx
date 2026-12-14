@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { adminApi, api } from '../../lib/api.js';
 import { ORDER_STATUSES } from '../../lib/categories.js';
 import { faqatRaqam, sanaVaqt, telefonKorinish } from '../../lib/format.js';
-import { TelegramIcon, WhatsAppIcon } from '../../components/Icons.jsx';
+import { CheckIcon, TelegramIcon, WhatsAppIcon } from '../../components/Icons.jsx';
 
 function xabarMatni(order) {
   return [
@@ -137,8 +137,8 @@ export default function AdminOrders() {
           </div>
 
           <div className="row mt8" style={{ flexWrap: 'wrap' }}>
-            {order.tolov === 'karta' && (
-              <span className="tag orange">Karta - tekshirish kerak</span>
+            {order.tolov === 'karta' && order.holat === 'tolov_kutilmoqda' && (
+              <span className="tag orange">Karta - chek kutilmoqda</span>
             )}
             <a
               className="mini-btn"
@@ -179,6 +179,16 @@ export default function AdminOrders() {
               </a>
             )}
           </div>
+
+          {order.holat === 'tolov_kutilmoqda' && (
+            <button
+              type="button"
+              className="btn btn-primary btn-block mt14"
+              onClick={() => setHolat(order, 'qabul_qilindi')}
+            >
+              <CheckIcon size={17} /> Chekni tasdiqlash — Qabul qilindi
+            </button>
+          )}
 
           <div className="status-picker">
             {ORDER_STATUSES.map((s) => (

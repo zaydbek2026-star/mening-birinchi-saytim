@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SEED_PRODUCTS } from './data/seed-products.js';
 
-const DATA_DIR = process.env.DATA_DIR || '/data';
+/** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/tezbozor-data' : '/data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 
 export const DEFAULT_SETTINGS = {
