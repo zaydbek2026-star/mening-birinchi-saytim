@@ -7,9 +7,12 @@ import { faqatRaqam, sanaVaqt } from '../lib/format.js';
 import { CheckIcon, ClockIcon, TelegramIcon, WhatsAppIcon } from '../components/Icons.jsx';
 import Empty from '../components/Empty.jsx';
 
-export function StatusTrack({ holat }) {
+export function StatusTrack({ holat, tolov }) {
   if (holat === 'bekor_qilindi') return null;
-  const qadamlar = ORDER_STATUSES.filter((s) => s.kalit !== 'bekor_qilindi');
+  // Naqd to'lovda chek bosqichi ko'rsatilmaydi.
+  const qadamlar = ORDER_STATUSES.filter(
+    (s) => s.kalit !== 'bekor_qilindi' && !(s.kalit === 'tolov_kutilmoqda' && tolov !== 'karta'),
+  );
   const index = Math.max(0, qadamlar.findIndex((s) => s.kalit === holat));
   return (
     <div className="track">
@@ -67,6 +70,18 @@ export default function Orders() {
 
   const waRaqam = String(dokon.whatsapp || '').replace(/\D/g, '');
   const tgUser = String(dokon.telegram_username || '').replace(/^@/, '');
+  const tgBot = tgUser || 'tezyetkaz_qoqon_bot';
+
+  /** Botga o'tib, xabar matnida buyurtma raqami va summa tayyor turadi. */
+  const chekHavola = (order) =>
+    `https://t.me/${tgBot}?text=${encodeURIComponent(
+      `Chek: buyurtma № ${order.raqam}, summa ${faqatRaqam(order.jami)} so'm`,
+    )}`;
+
+  const yangiOrder = orders.find((o) => o.raqam === yangi) || null;
+  const chekKerak = yangiOrder
+    ? yangiOrder.tolov === 'karta' && yangiOrder.holat === 'tolov_kutilmoqda'
+    : params.get('karta') === '1';
 
   return (
     <div className="page">
@@ -78,22 +93,36 @@ export default function Orders() {
       </div>
 
       {yangi && (
-        <div
-          className="summary mt14"
-          style={{ display: 'flex', gap: 12, alignItems: 'center' }}
-        >
-          <span
-            className="empty-ico"
-            style={{ width: 46, height: 46, borderRadius: 15, marginBottom: 0 }}
-          >
-            <CheckIcon size={22} />
-          </span>
-          <div>
-            <b style={{ fontSize: 15 }}>Buyurtmangiz qabul qilindi</b>
-            <p className="small muted">
-              Raqami: {yangi}. Taxminan 30 daqiqada yetkazamiz.
-            </p>
+        <div className="summary mt14">
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <span
+              className="empty-ico"
+              style={{ width: 46, height: 46, borderRadius: 15, marginBottom: 0 }}
+            >
+              <CheckIcon size={22} />
+            </span>
+            <div>
+              <b style={{ fontSize: 15 }}>
+                {chekKerak ? 'To‘lov kutilmoqda' : 'Buyurtmangiz qabul qilindi'}
+              </b>
+              <p className="small muted">
+                Raqami: {yangi}.{' '}
+                {chekKerak
+                  ? 'Chekni Telegramga yuboring — admin tasdiqlagach buyurtma yo‘lga chiqadi.'
+                  : 'Taxminan 30 daqiqada yetkazamiz.'}
+              </p>
+            </div>
           </div>
+          {chekKerak && yangiOrder && (
+            <a
+              className="btn btn-primary btn-block mt14"
+              href={chekHavola(yangiOrder)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <TelegramIcon size={16} /> Chekni Telegramga yuborish
+            </a>
+          )}
         </div>
       )}
 
@@ -147,7 +176,25 @@ export default function Orders() {
               <b>{faqatRaqam(order.jami)} so’m</b>
             </div>
 
-            <StatusTrack holat={order.holat} />
+            <StatusTrack holat={order.holat} tolov={order.tolov} />
+
+            {order.tolov === 'karta' &&
+              order.holat === 'tolov_kutilmoqda' &&
+              order.raqam !== yangi && (
+              <div className="mt8">
+                <p className="hint" style={{ marginBottom: 8 }}>
+                  To‘lovni amalga oshirib, chekni Telegramga yuboring.
+                </p>
+                <a
+                  className="btn btn-primary btn-block"
+                  href={chekHavola(order)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <TelegramIcon size={16} /> Chekni Telegramga yuborish
+                </a>
+              </div>
+            )}
 
             {(waRaqam || tgUser) && (
               <div className="row mt8" style={{ flexWrap: 'wrap' }}>

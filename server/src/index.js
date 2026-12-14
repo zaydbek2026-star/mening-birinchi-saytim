@@ -103,6 +103,7 @@ function orderMatn(order) {
 }
 
 const HOLAT_XABAR = {
+  tolov_kutilmoqda: 'Buyurtmangiz qabul qilindi — chekni Telegramga yuboring',
   qabul_qilindi: 'Buyurtmangiz qabul qilindi',
   tayyorlanmoqda: 'Buyurtmangiz Tayyorlanmoqda',
   yolda: 'Kuryer yo‘lda, 30 daqiqada eshigingizda',
@@ -213,8 +214,11 @@ app.get('/api/couriers', (_req, res) => {
   res.json(listCouriers().map((c) => ({ id: c.id, ism: c.ism })));
 });
 
+/** Chek tasdiqlanmagan (to'lov kutilayotgan) buyurtma kuryerga ko'rinmaydi. */
 app.get('/api/courier/orders', (req, res) => {
-  res.json(listOrders({ kuryer_id: req.query.kuryer_id }));
+  res.json(
+    listOrders({ kuryer_id: req.query.kuryer_id }).filter((o) => o.holat !== 'tolov_kutilmoqda'),
+  );
 });
 
 /** Kuryer faqat o'ziga biriktirilgan buyurtma holatini Yo'lda / Yetkazildi qiladi. */

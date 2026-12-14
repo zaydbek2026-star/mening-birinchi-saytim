@@ -95,7 +95,8 @@ export default function Checkout() {
       telefonSaqla(tel);
       manzilQoshish(manzil.trim());
       savatTozalash();
-      navigate(`/buyurtmalar?yangi=${encodeURIComponent(order.raqam)}`);
+      const kartaBelgisi = tolov === 'karta' ? '&karta=1' : '';
+      navigate(`/buyurtmalar?yangi=${encodeURIComponent(order.raqam)}${kartaBelgisi}`);
     } catch (err) {
       xabar(err.message, true);
     } finally {
@@ -219,7 +220,7 @@ export default function Checkout() {
                 <div className="pay-card-main">
                   <b>{k.bank}</b>
                   <span>{k.ega}</span>
-                  <span className="pay-card-num">**** {k.oxirgi4}</span>
+                  <span className="pay-card-num">....{k.oxirgi4}</span>
                 </div>
                 <button
                   type="button"
