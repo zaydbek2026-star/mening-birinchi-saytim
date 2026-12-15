@@ -15,5 +15,6 @@ export const ADMIN_PRODUCTS = [
 ];
 
 export const ADMIN_CARDS = [
-  // { id: 1, bank: 'Click', ega: '...', raqam: '8600...', faol: true },
+ { id: 1, bank: 'Uzum Bank', ega: 'Rustam Abdullayev', raqam: '**** 9535', faol: true },
 ];
+ 
