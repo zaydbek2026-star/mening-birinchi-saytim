@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
-import { getDb, save } from './store.js';
+import { getDb, save, initDb, flushRemote } from './store.js';
 import { CATEGORIES, CATEGORY_SLUGS, ORDER_STATUSES } from './data/categories.js';
 import {
   listProducts,
@@ -37,7 +37,8 @@ import {
 } from './couriers.js';
 
 const PORT = Number(process.env.PORT) || 4000;
-const DATA_DIR = process.env.DATA_DIR || '/data';
+/** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/tezbozor-data' : '/data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -45,6 +46,24 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const app = express();
 // ZIP import uchun katta hajm kerak (102 ta rasm)
 app.use(express.json({ limit: '120mb' }));
+
+/** Masofaviy baza sozlangan bo'lsa (Vercel) u birinchi so'rovdan oldin yuklanadi. */
+app.use(async (_req, _res, next) => {
+  try {
+    await initDb();
+    next();
+  } catch (error) {
+    console.warn('[baza] yuklanmadi:', error.message);
+    next(error);
+  }
+});
+
+/** O'zgarishlar masofaviy bazaga yozilgach javob yuboriladi. */
+app.use((_req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = (body) => flushRemote().then(() => json(body));
+  next();
+});
 
 /* -------------------------------- xabarnoma ------------------------------- */
 
@@ -102,6 +121,7 @@ function orderMatn(order) {
 }
 
 const HOLAT_XABAR = {
+  tolov_kutilmoqda: 'Buyurtmangiz qabul qilindi — chekni Telegramga yuboring',
   qabul_qilindi: 'Buyurtmangiz qabul qilindi',
   tayyorlanmoqda: 'Buyurtmangiz Tayyorlanmoqda',
   yolda: 'Kuryer yo‘lda, 30 daqiqada eshigingizda',
@@ -117,6 +137,18 @@ function vaqtMatn(iso) {
   const soat = String(d.getHours()).padStart(2, '0');
   const daqiqa = String(d.getMinutes()).padStart(2, '0');
   return `${kun}.${oy}.${d.getFullYear()} ${soat}:${daqiqa}`;
+}
+
+/** Admin chekni tasdiqlaganda mijozga «chek qabul qilindi» xabari boradi. */
+function chekQabulXabarYubor(order) {
+  const matn = [
+    `✅ Chek qabul qilindi. ${order.raqam} · ${vaqtMatn(order.updated_at)}`,
+    'Buyurtmangiz qabul qilindi va tayyorlanmoqda.',
+  ].join('\n');
+  const chatId = order.telegram_chat_id || telegramConfig().chatId;
+  sendTelegram(chatId, matn).then((ok) => {
+    if (ok) console.log(`[telegram] ${order.raqam} chek qabul qilindi`);
+  });
 }
 
 /** Mijozning Telegram chat ID si bo'lsa o'shanga, bo'lmasa admin chat ID siga yuboriladi. */
@@ -212,8 +244,11 @@ app.get('/api/couriers', (_req, res) => {
   res.json(listCouriers().map((c) => ({ id: c.id, ism: c.ism })));
 });
 
+/** Chek tasdiqlanmagan (to'lov kutilayotgan) buyurtma kuryerga ko'rinmaydi. */
 app.get('/api/courier/orders', (req, res) => {
-  res.json(listOrders({ kuryer_id: req.query.kuryer_id }));
+  res.json(
+    listOrders({ kuryer_id: req.query.kuryer_id }).filter((o) => o.holat !== 'tolov_kutilmoqda'),
+  );
 });
 
 /** Kuryer faqat o'ziga biriktirilgan buyurtma holatini Yo'lda / Yetkazildi qiladi. */
@@ -301,13 +336,22 @@ app.patch('/api/admin/orders/:id', (req, res) => {
     const oldin = listOrders({}).find((o) => String(o.id) === String(req.params.id));
     if (!oldin) return res.status(404).json({ xato: 'Buyurtma topilmadi' });
 
+    // oldin.holat ni oldindan yozib olamiz: updateOrderStatus shu obyektni o'zgartiradi.
+    const oldingiHolat = oldin.holat;
     let order = oldin;
     if (body.kuryer_id !== undefined) {
       order = assignCourier(req.params.id, body.kuryer_id || null);
     }
     if (body.holat !== undefined) {
       order = updateOrderStatus(req.params.id, body.holat);
-      if (oldin.holat !== body.holat) holatXabarYubor(order);
+      if (oldingiHolat !== body.holat) {
+        // Karta to'lovida chek tasdiqlangani mijozga alohida xabar qilinadi.
+        if (oldingiHolat === 'tolov_kutilmoqda' && body.holat === 'qabul_qilindi') {
+          chekQabulXabarYubor(order);
+        } else {
+          holatXabarYubor(order);
+        }
+      }
     }
     return res.json(order);
   } catch (error) {
@@ -651,6 +695,10 @@ app.post('/api/admin/upload', (req, res) => {
 });
 
 app.use('/api/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+
+app.use((error, _req, res, _next) => {
+  res.status(500).json({ xato: `Baza yuklanmadi: ${error.message}` });
+});
 
 app.use((_req, res) => res.status(404).json({ xato: 'Topilmadi' }));
 

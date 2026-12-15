@@ -71,7 +71,8 @@ export function createOrder(input) {
     summa,
     yetkazish,
     jami: summa + yetkazish,
-    holat: 'qabul_qilindi',
+    // Karta orqali to'lovda buyurtma admin chekni tasdiqlaguncha «to'lov kutilmoqda» holatida turadi.
+    holat: tolov === 'karta' ? 'tolov_kutilmoqda' : 'qabul_qilindi',
     created_at: now,
     updated_at: now,
   };
